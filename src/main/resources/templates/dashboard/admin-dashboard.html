@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Admin Dashboard — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container-fluid px-3">
+			<div class="d-flex align-items-center gap-2">
+				<button class="btn btn-outline-light btn-sm d-lg-none" id="sidebarToggle" type="button">
+					<i class="bi bi-list"></i>
+				</button>
+				<a class="navbar-brand fw-bold mb-0" href="/admin/dashboard">🌾 Krushi Mitra Admin</a>
+			</div>
+			<div class="d-flex align-items-center gap-2">
+				<button type="button" id="themeToggle" class="btn btn-outline-light btn-sm" title="Toggle Light/Dark">
+					<i class="bi bi-moon-stars"></i>
+				</button>
+				<span class="text-white small d-none d-sm-inline" th:text="${adminName}">Admin</span>
+				<form th:action="@{/auth/logout}" method="post" class="d-inline">
+					<button type="submit" class="btn btn-light btn-sm text-success fw-semibold">Sign Out</button>
+				</form>
+			</div>
+		</div>
+	</nav>
+
+	<div class="km-shell">
+		<aside class="km-sidebar" id="kmSidebar">
+			<div class="small text-uppercase text-muted fw-semibold mb-2 px-2">Administration</div>
+			<nav class="nav flex-column">
+				<a class="nav-link active" href="#overview-section"><i class="bi bi-speedometer2"></i> Overview</a>
+				<a class="nav-link" href="#users-section"><i class="bi bi-people"></i> User Management</a>
+				<a class="nav-link" href="#advisors-section"><i class="bi bi-person-badge"></i> Advisor Approvals</a>
+				<a class="nav-link" href="#tenants-section"><i class="bi bi-buildings"></i> Tenant Management</a>
+				<a class="nav-link" href="#subscriptions-section"><i class="bi bi-credit-card"></i> Subscriptions</a>
+				<a class="nav-link" th:href="@{/admin/tenants}"><i class="bi bi-sliders"></i> SaaS Plans &amp; Quotas</a>
+				<a class="nav-link" href="#agri-section"><i class="bi bi-flower1"></i> Agri Catalog &amp; Schemes</a>
+				<a class="nav-link" href="#disease-admin-section"><i class="bi bi-bug"></i> Disease &amp; AI Settings</a>
+				<a class="nav-link" href="#audit-section"><i class="bi bi-shield-check"></i> Audit Logs</a>
+			</nav>
+		</aside>
+
+		<main class="km-main">
+			<div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+				<span th:text="${successMessage}"></span>
+				<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+			</div>
+			<div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+				<span th:text="${errorMessage}"></span>
+				<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+			</div>
+
+			<!-- Overview Stats -->
+			<section id="overview-section" class="mb-4">
+				<div class="d-flex justify-content-between align-items-center mb-3">
+					<div>
+						<h1 class="h4 fw-bold mb-0">Platform Operations Console</h1>
+						<p class="text-muted small mb-0">Tenant ID: <span th:text="${tenantId}">1</span></p>
+					</div>
+				</div>
+				<div class="row g-3">
+					<div class="col-6 col-md-4 col-xl-2">
+						<div class="km-stat-card p-3 h-100">
+							<div class="small text-muted">Farmers</div>
+							<div class="h3 fw-bold text-success mb-0" th:text="${stats.totalFarmers}">0</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-4 col-xl-2">
+						<div class="km-stat-card p-3 h-100">
+							<div class="small text-muted">Advisors</div>
+							<div class="h3 fw-bold text-success mb-0" th:text="${stats.totalAdvisors}">0</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-4 col-xl-2">
+						<div class="km-stat-card p-3 h-100">
+							<div class="small text-muted">Tenants</div>
+							<div class="h3 fw-bold text-primary mb-0" th:text="${stats.totalTenants}">0</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-4 col-xl-2">
+						<div class="km-stat-card p-3 h-100">
+							<div class="small text-muted">Active Subs</div>
+							<div class="h3 fw-bold text-success mb-0" th:text="${stats.activeSubscriptions}">0</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-4 col-xl-2">
+						<div class="km-stat-card p-3 h-100">
+							<div class="small text-muted">Pending Advisors</div>
+							<div class="h3 fw-bold text-warning mb-0" th:text="${stats.pendingAdvisors}">0</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-4 col-xl-2">
+						<div class="km-stat-card p-3 h-100">
+							<div class="small text-muted">Suspended</div>
+							<div class="h3 fw-bold text-danger mb-0" th:text="${stats.suspendedAccounts}">0</div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- User Management -->
+			<section id="users-section" class="km-card p-4 mb-4">
+				<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+					<h2 class="h5 fw-bold mb-0"><i class="bi bi-people text-success"></i> User Management</h2>
+					<form method="get" th:action="@{/admin/dashboard}" class="d-flex flex-wrap gap-2">
+						<input type="text" name="search" th:value="${search}" class="form-control form-control-sm"
+							   placeholder="Search name, email, mobile" style="width: 220px;">
+						<select name="role" class="form-select form-select-sm" style="width: 150px;">
+							<option value="" th:selected="${roleFilter == ''}">All Roles</option>
+							<option value="ROLE_FARMER" th:selected="${roleFilter == 'ROLE_FARMER'}">Farmer</option>
+							<option value="ROLE_ADVISOR" th:selected="${roleFilter == 'ROLE_ADVISOR'}">Advisor</option>
+							<option value="ROLE_ADMIN" th:selected="${roleFilter == 'ROLE_ADMIN'}">Admin</option>
+						</select>
+						<select name="sortBy" class="form-select form-select-sm" style="width: 130px;">
+							<option value="createdAt" th:selected="${sortBy == 'createdAt'}">Newest</option>
+							<option value="fullName" th:selected="${sortBy == 'fullName'}">Name</option>
+							<option value="status" th:selected="${sortBy == 'status'}">Status</option>
+						</select>
+						<button type="submit" class="btn btn-success btn-sm">Filter</button>
+					</form>
+				</div>
+
+				<div th:if="${usersPage.empty}" class="text-muted py-3">No matching users found in this tenant.</div>
+				<div class="table-responsive" th:if="${!usersPage.empty}">
+					<table class="table table-hover align-middle">
+						<thead>
+							<tr>
+								<th>Name</th>
+								<th>Contact</th>
+								<th>Roles</th>
+								<th>Status</th>
+								<th>Actions</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr th:each="u : ${usersPage.content}">
+								<td class="fw-semibold" th:text="${u.fullName}">Name</td>
+								<td class="small">
+									<div th:if="${u.email != null}" th:text="${u.email}"></div>
+									<div th:if="${u.mobileNumber != null}" th:text="${u.mobileNumber}"></div>
+								</td>
+								<td>
+									<span th:each="r : ${u.roles}" class="badge bg-secondary me-1" th:text="${r}">ROLE</span>
+								</td>
+								<td>
+									<span class="badge"
+										  th:classappend="${u.status == 'ACTIVE'} ? 'bg-success' : (${u.status == 'SUSPENDED'} ? 'bg-danger' : 'bg-warning text-dark')"
+										  th:text="${u.status}">ACTIVE</span>
+								</td>
+								<td>
+									<form th:if="${u.status != 'ACTIVE'}" th:action="@{/admin/users/{id}/status(id=${u.id})}"
+										  method="post" class="d-inline km-loading-form">
+										<input type="hidden" name="status" value="ACTIVE">
+										<button type="submit" class="btn btn-outline-success btn-sm">Activate</button>
+									</form>
+									<form th:if="${u.status != 'SUSPENDED'}" th:action="@{/admin/users/{id}/status(id=${u.id})}"
+										  method="post" class="d-inline" data-confirm="Suspend this user account?">
+										<input type="hidden" name="status" value="SUSPENDED">
+										<button type="submit" class="btn btn-outline-warning btn-sm">Suspend</button>
+									</form>
+									<form th:if="${u.status != 'DEACTIVATED'}" th:action="@{/admin/users/{id}/status(id=${u.id})}"
+										  method="post" class="d-inline" data-confirm="Deactivate this user account?">
+										<input type="hidden" name="status" value="DEACTIVATED">
+										<button type="submit" class="btn btn-outline-danger btn-sm">Deactivate</button>
+									</form>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<nav th:if="${usersPage.totalPages > 1}" class="mt-2">
+					<ul class="pagination pagination-sm mb-0">
+						<li class="page-item" th:each="i : ${#numbers.sequence(0, usersPage.totalPages - 1)}"
+							th:classappend="${i == usersPage.number} ? 'active'">
+							<a class="page-link"
+							   th:href="@{/admin/dashboard(page=${i},search=${search},role=${roleFilter},sortBy=${sortBy},sortDir=${sortDir})}"
+							   th:text="${i + 1}">1</a>
+						</li>
+					</ul>
+				</nav>
+			</section>
+
+			<!-- Advisor Approvals & Directory -->
+			<section id="advisors-section" class="km-card p-4 mb-4">
+				<h2 class="h5 fw-bold mb-3"><i class="bi bi-person-badge text-success"></i> Advisor Applications &amp; Directory</h2>
+				<div th:if="${#lists.isEmpty(allAdvisors)}" class="text-muted">No advisor applications yet.</div>
+				<div class="table-responsive" th:if="${!#lists.isEmpty(allAdvisors)}">
+					<table class="table table-hover align-middle">
+						<thead>
+							<tr>
+								<th>Advisor</th>
+								<th>Qualification &amp; Focus</th>
+								<th>Location</th>
+								<th>Email Verified</th>
+								<th>Approval</th>
+								<th>Actions</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr th:each="adv : ${allAdvisors}">
+								<td>
+									<div class="fw-semibold" th:text="${adv.fullName}">Name</div>
+									<div class="small text-muted" th:text="${adv.email}">email</div>
+								</td>
+								<td class="small">
+									<div th:text="${adv.qualification}">Qual</div>
+									<div class="text-muted" th:text="${adv.specialization} + ' (' + ${adv.experienceYears} + ' yrs)'">Spec</div>
+								</td>
+								<td class="small" th:text="${(adv.district != null ? adv.district + ', ' : '') + adv.state}">State</td>
+								<td>
+									<span class="badge" th:classappend="${adv.emailVerified} ? 'bg-success' : 'bg-warning text-dark'"
+										  th:text="${adv.emailVerified} ? 'Verified' : 'Pending'">Pending</span>
+								</td>
+								<td>
+									<span class="badge"
+										  th:classappend="${adv.approvalStatus == 'APPROVED'} ? 'bg-success' : (${adv.approvalStatus == 'REJECTED'} ? 'bg-danger' : 'bg-warning text-dark')"
+										  th:text="${adv.approvalStatus}">PENDING</span>
+								</td>
+								<td>
+									<form th:if="${adv.approvalStatus != 'APPROVED' and adv.emailVerified}"
+										  th:action="@{/admin/advisors/{id}/approve(id=${adv.profileId})}"
+										  method="post" class="d-inline km-loading-form">
+										<button type="submit" class="btn btn-success btn-sm">Approve</button>
+									</form>
+									<form th:if="${adv.approvalStatus != 'APPROVED' and !adv.emailVerified}"
+										  th:action="@{/admin/advisors/{id}/approve(id=${adv.profileId})}"
+										  method="post" class="d-inline km-loading-form"
+										  data-confirm="This advisor has not clicked their email verification link yet. Verify email manually and approve access?">
+										<input type="hidden" name="confirmUnverifiedEmail" value="true">
+										<button type="submit" class="btn btn-warning btn-sm fw-semibold">Verify &amp; Approve</button>
+									</form>
+									<form th:if="${adv.approvalStatus != 'REJECTED'}"
+										  th:action="@{/admin/advisors/{id}/reject(id=${adv.profileId})}"
+										  method="post" class="d-inline" data-confirm="Reject this advisor application?">
+										<button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+									</form>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<!-- Tenant & Subscription Management -->
+			<div class="row g-4 mb-4">
+				<section id="tenants-section" class="col-lg-6">
+					<div class="km-card p-4 h-100">
+						<div class="d-flex justify-content-between align-items-center mb-3">
+							<h2 class="h5 fw-bold mb-0"><i class="bi bi-buildings text-success"></i> Tenant Management</h2>
+							<a th:href="@{/admin/tenants}" class="btn btn-outline-success btn-sm">Manage Quotas &amp; Plans →</a>
+						</div>
+						<div class="table-responsive">
+							<table class="table table-sm align-middle">
+								<thead>
+									<tr>
+										<th>Code / Name</th>
+										<th>Users / Farms</th>
+										<th>Status</th>
+										<th>Action</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr th:each="t : ${tenantsPage.content}">
+										<td>
+											<div class="fw-semibold" th:text="${t.name}">Platform</div>
+											<div class="small text-muted" th:text="${t.code} + ' (' + ${t.organizationType} + ')'">CODE</div>
+										</td>
+										<td class="small" th:text="${t.userCount} + ' users / ' + ${t.farmCount} + ' farms'">0</td>
+										<td><span class="badge bg-success" th:text="${t.status}">ACTIVE</span></td>
+										<td>
+											<form th:if="${t.status != 'ACTIVE'}" th:action="@{/admin/tenants/{id}/status(id=${t.id})}" method="post" class="d-inline">
+												<input type="hidden" name="status" value="ACTIVE">
+												<button type="submit" class="btn btn-outline-success btn-sm">Activate</button>
+											</form>
+											<form th:if="${t.status == 'ACTIVE' and t.code != 'DEFAULT_PLATFORM'}"
+												  th:action="@{/admin/tenants/{id}/status(id=${t.id})}" method="post" class="d-inline"
+												  data-confirm="Suspend this tenant?">
+												<input type="hidden" name="status" value="SUSPENDED">
+												<button type="submit" class="btn btn-outline-danger btn-sm">Suspend</button>
+											</form>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</section>
+
+				<section id="subscriptions-section" class="col-lg-6">
+					<div class="km-card p-4 h-100">
+						<div class="d-flex justify-content-between align-items-center mb-3">
+							<h2 class="h5 fw-bold mb-0"><i class="bi bi-credit-card text-success"></i> Subscriptions &amp; Plans</h2>
+							<form th:action="@{/admin/subscriptions/process-lifecycle}" method="post" class="d-inline km-loading-form">
+								<button type="submit" class="btn btn-outline-success btn-sm">
+									<i class="bi bi-arrow-clockwise"></i> Run Lifecycle Check
+								</button>
+							</form>
+						</div>
+						<div class="d-flex flex-wrap gap-2 mb-3">
+							<span th:each="p : ${plans}" class="badge bg-light text-dark border p-2">
+								<strong th:text="${p.name}">Plan</strong>: ₹<span th:text="${p.monthlyPrice}">0</span>/mo
+							</span>
+						</div>
+						<div class="table-responsive">
+							<table class="table table-sm align-middle">
+								<thead>
+									<tr>
+										<th>Tenant</th>
+										<th>Plan</th>
+										<th>Expires</th>
+										<th>Status</th>
+										<th>Action</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr th:each="s : ${subscriptionsPage.content}">
+										<td class="small fw-semibold" th:text="${s.tenantName}">Tenant</td>
+										<td class="small" th:text="${s.planName}">Plan</td>
+										<td class="small" th:text="${s.endDate}">2036-01-01</td>
+										<td><span class="badge bg-success" th:text="${s.status}">ACTIVE</span></td>
+										<td>
+											<form th:if="${s.status != 'ACTIVE'}" th:action="@{/admin/subscriptions/{id}/status(id=${s.id})}" method="post" class="d-inline">
+												<input type="hidden" name="status" value="ACTIVE">
+												<button type="submit" class="btn btn-outline-success btn-sm">Activate</button>
+											</form>
+											<form th:if="${s.status == 'ACTIVE'}" th:action="@{/admin/subscriptions/{id}/status(id=${s.id})}" method="post" class="d-inline"
+												  data-confirm="Pause or mark subscription past due?">
+												<input type="hidden" name="status" value="PAST_DUE">
+												<button type="submit" class="btn btn-outline-warning btn-sm">Pause</button>
+											</form>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</section>
+			</div>
+
+			<!-- Agricultural Information Management -->
+			<section id="agri-section" class="km-card p-4 mb-4">
+				<h2 class="h5 fw-bold mb-3"><i class="bi bi-flower1 text-success"></i> Agricultural Information Management</h2>
+				<div class="row g-4">
+					<div class="col-md-6">
+						<h3 class="h6 fw-bold">Add Crop Catalog Entry</h3>
+						<form th:action="@{/admin/agri-info/crops}" th:object="${cropRequest}" method="post" class="row g-2 mb-3 km-loading-form">
+							<div class="col-6"><input type="text" th:field="*{nameEn}" class="form-control form-control-sm" placeholder="Crop (English)" required></div>
+							<div class="col-6"><input type="text" th:field="*{nameKn}" class="form-control form-control-sm" placeholder="Crop (ಕನ್ನಡ)"></div>
+							<div class="col-4"><input type="text" th:field="*{category}" class="form-control form-control-sm" placeholder="Category (Cereal)" required></div>
+							<div class="col-4"><input type="text" th:field="*{season}" class="form-control form-control-sm" placeholder="Season (Kharif)" required></div>
+							<div class="col-4"><input type="number" th:field="*{durationDays}" class="form-control form-control-sm" placeholder="Days" min="1" required></div>
+							<div class="col-12"><button type="submit" class="btn btn-success btn-sm">Add Crop</button></div>
+						</form>
+						<div class="small text-muted" th:text="'Crops in catalog: ' + ${cropsPage.totalElements}">0</div>
+					</div>
+
+					<div class="col-md-6">
+						<h3 class="h6 fw-bold">Add Market Commodity</h3>
+						<form th:action="@{/admin/agri-info/commodities}" th:object="${commodityRequest}" method="post" class="row g-2 mb-3 km-loading-form">
+							<div class="col-6"><input type="text" th:field="*{nameEn}" class="form-control form-control-sm" placeholder="Commodity (English)" required></div>
+							<div class="col-6"><input type="text" th:field="*{nameKn}" class="form-control form-control-sm" placeholder="Commodity (ಕನ್ನಡ)"></div>
+							<div class="col-6"><input type="text" th:field="*{category}" class="form-control form-control-sm" placeholder="Category (Pulse)" required></div>
+							<div class="col-6"><input type="text" th:field="*{unit}" class="form-control form-control-sm" placeholder="Unit (Quintal)" required></div>
+							<div class="col-12"><button type="submit" class="btn btn-success btn-sm">Add Commodity</button></div>
+						</form>
+						<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+							<div class="small text-muted" th:text="'Commodities registered: ' + ${#lists.size(commodities)}">0</div>
+							<div class="d-flex flex-wrap gap-2">
+								<form th:action="@{/admin/weather/sync}" method="post" class="d-inline km-loading-form">
+									<button type="submit" class="btn btn-outline-primary btn-sm">
+										<i class="bi bi-cloud-sun"></i> Sync District Weather
+									</button>
+								</form>
+								<form th:action="@{/admin/market-prices/sync}" method="post" class="d-inline km-loading-form">
+									<button type="submit" class="btn btn-outline-success btn-sm">
+										<i class="bi bi-arrow-repeat"></i> Sync Live APMC Prices
+									</button>
+								</form>
+							</div>
+						</div>
+					</div>
+
+					<div class="col-md-6">
+						<div class="d-flex justify-content-between align-items-center mb-2">
+							<h3 class="h6 fw-bold mb-0">Publish Government Scheme</h3>
+							<a th:href="@{/admin/schemes}" class="btn btn-outline-success btn-sm">Full Scheme &amp; Eligibility Manager →</a>
+						</div>
+						<form th:action="@{/admin/agri-info/schemes}" th:object="${schemeRequest}" method="post" class="row g-2 km-loading-form">
+							<div class="col-6"><input type="text" th:field="*{titleEn}" class="form-control form-control-sm" placeholder="Scheme Title (EN)" required></div>
+							<div class="col-6"><input type="text" th:field="*{titleKn}" class="form-control form-control-sm" placeholder="Scheme Title (KN)"></div>
+							<div class="col-4">
+								<select th:field="*{level}" class="form-select form-select-sm">
+									<option value="CENTRAL">Central</option>
+									<option value="STATE">State</option>
+								</select>
+							</div>
+							<div class="col-4"><input type="text" th:field="*{stateName}" class="form-control form-control-sm" placeholder="State (Karnataka)"></div>
+							<div class="col-4"><input type="text" th:field="*{category}" class="form-control form-control-sm" placeholder="Category" required></div>
+							<div class="col-12"><input type="url" th:field="*{officialUrl}" class="form-control form-control-sm" placeholder="https://official-scheme-url.gov.in" required></div>
+							<div class="col-12"><input type="text" th:field="*{summary}" class="form-control form-control-sm" placeholder="Summary" required></div>
+							<div class="col-6"><input type="text" th:field="*{eligibility}" class="form-control form-control-sm" placeholder="Eligibility" required></div>
+							<div class="col-6"><input type="text" th:field="*{requiredDocuments}" class="form-control form-control-sm" placeholder="Required Documents" required></div>
+							<div class="col-12"><input type="text" th:field="*{applicationProcess}" class="form-control form-control-sm" placeholder="Application Steps" required></div>
+							<div class="col-12"><button type="submit" class="btn btn-success btn-sm">Publish Scheme</button></div>
+						</form>
+					</div>
+
+					<div class="col-md-6">
+						<h3 class="h6 fw-bold">Publish Agricultural Announcement</h3>
+						<form th:action="@{/admin/agri-info/announcements}" th:object="${announcementRequest}" method="post" class="row g-2 km-loading-form">
+							<div class="col-6"><input type="text" th:field="*{titleEn}" class="form-control form-control-sm" placeholder="Title (EN)" required></div>
+							<div class="col-6"><input type="text" th:field="*{titleKn}" class="form-control form-control-sm" placeholder="Title (KN)"></div>
+							<div class="col-12"><textarea th:field="*{bodyEn}" rows="2" class="form-control form-control-sm" placeholder="Announcement details (EN)" required></textarea></div>
+							<div class="col-8"><input type="text" th:field="*{bodyKn}" class="form-control form-control-sm" placeholder="Announcement details (KN)"></div>
+							<div class="col-4">
+								<select th:field="*{priority}" class="form-select form-select-sm">
+									<option value="NORMAL">Normal</option>
+									<option value="HIGH">High Alert</option>
+								</select>
+							</div>
+							<div class="col-12"><button type="submit" class="btn btn-success btn-sm">Publish Announcement</button></div>
+						</form>
+					</div>
+				</div>
+			</section>
+
+			<!-- Crop Disease Catalogue & AI Provider Configuration -->
+			<section id="disease-admin-section" class="km-card p-4 mb-4">
+				<h2 class="h5 fw-bold mb-3"><i class="bi bi-bug text-success"></i> Crop Disease Catalogue &amp; AI Provider Settings</h2>
+				<div class="row g-4">
+					<div class="col-lg-5">
+						<h3 class="h6 fw-bold">AI Disease Identification Provider</h3>
+						<div class="p-3 bg-light rounded-3 border mb-3 small">
+							<div><strong>Active Provider:</strong> <span class="badge bg-secondary" th:text="${aiSettings.providerCode}">NONE</span></div>
+							<div class="mt-1"><strong>Live AI Enabled:</strong>
+								<span th:if="${aiSettings.identificationEnabled}" class="badge bg-success">ENABLED</span>
+								<span th:unless="${aiSettings.identificationEnabled}" class="badge bg-warning text-dark">DISABLED (Advisor Fallback)</span>
+							</div>
+							<div class="mt-1"><strong>Plant.id API Key:</strong>
+								<span th:text="${aiSettings.plantIdKeyConfigured} ? 'Configured via Environment' : 'Not configured'">Not configured</span>
+							</div>
+							<div><strong>Hugging Face Token:</strong>
+								<span th:text="${aiSettings.huggingFaceKeyConfigured} ? 'Configured via Environment' : 'Not configured'">Not configured</span>
+							</div>
+						</div>
+						<form th:action="@{/admin/diseases/ai-settings}" th:object="${aiSettingsRequest}" method="post" class="row g-2 km-loading-form">
+							<div class="col-12">
+								<label class="form-label small fw-semibold mb-1">Provider Adapter</label>
+								<select th:field="*{providerCode}" class="form-select form-select-sm">
+									<option value="NONE">NONE (Manual / Advisor Review Only)</option>
+									<option value="KINDWISE_PLANT_ID">Kindwise Plant.id / Crop.health v3</option>
+									<option value="HUGGINGFACE_VIT">Hugging Face ViT (wambugu71/crop_leaf_diseases_vit)</option>
+								</select>
+							</div>
+							<div class="col-6">
+								<label class="form-label small fw-semibold mb-1">Min Confidence (0.10–0.99)</label>
+								<input type="number" step="0.01" min="0.10" max="0.99" th:field="*{confidenceThreshold}" class="form-control form-control-sm" required>
+							</div>
+							<div class="col-6 d-flex align-items-end">
+								<div class="form-check">
+									<input class="form-check-input" type="checkbox" th:field="*{identificationEnabled}" id="aiEnabledCheck">
+									<label class="form-check-label small" for="aiEnabledCheck">Enable Live AI Calls</label>
+								</div>
+							</div>
+							<div class="col-12">
+								<button type="submit" class="btn btn-success btn-sm">Save AI Configuration</button>
+							</div>
+						</form>
+					</div>
+
+					<div class="col-lg-7">
+						<h3 class="h6 fw-bold">Add Verified Disease Catalogue Entry</h3>
+						<form th:action="@{/admin/diseases/catalogue}" th:object="${diseaseCatalogRequest}" method="post" class="row g-2 mb-3 km-loading-form">
+							<div class="col-md-4"><input type="text" th:field="*{diseaseCode}" class="form-control form-control-sm" placeholder="Code (e.g. RICE_BLAST)" required></div>
+							<div class="col-md-4">
+								<select th:field="*{cropId}" class="form-select form-select-sm">
+									<option value="">All / General Crop</option>
+									<option th:each="c : ${cropsPage.content}" th:value="${c.id}" th:text="${c.nameEn}"></option>
+								</select>
+							</div>
+							<div class="col-md-4"><input type="text" th:field="*{referenceSource}" class="form-control form-control-sm" placeholder="Source (ICAR / UAS)" required></div>
+							<div class="col-md-6"><input type="text" th:field="*{nameEn}" class="form-control form-control-sm" placeholder="Disease Name (English)" required></div>
+							<div class="col-md-6"><input type="text" th:field="*{nameKn}" class="form-control form-control-sm" placeholder="Disease Name (ಕನ್ನಡ)"></div>
+							<div class="col-md-6"><textarea th:field="*{symptoms}" rows="2" class="form-control form-control-sm" placeholder="Visible leaf symptoms" required></textarea></div>
+							<div class="col-md-6"><textarea th:field="*{preventiveMeasures}" rows="2" class="form-control form-control-sm" placeholder="Preventive measures" required></textarea></div>
+							<div class="col-md-6"><textarea th:field="*{cropManagementGuidance}" rows="2" class="form-control form-control-sm" placeholder="Crop &amp; field management guidance" required></textarea></div>
+							<div class="col-md-6"><textarea th:field="*{treatmentGuidance}" rows="2" class="form-control form-control-sm" placeholder="Safe treatment guidance (avoid unsafe dosage)" required></textarea></div>
+							<div class="col-12"><input type="text" th:field="*{safetyPrecautions}" class="form-control form-control-sm" placeholder="Safety precautions (PPE, advisor check)" required></div>
+							<div class="col-12"><button type="submit" class="btn btn-success btn-sm">Add Disease Catalogue Entry</button></div>
+						</form>
+
+						<div class="table-responsive">
+							<table class="table table-sm align-middle">
+								<thead>
+									<tr>
+										<th>Code</th>
+										<th>Disease (EN / KN)</th>
+										<th>Crop</th>
+										<th>Source</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr th:each="dc : ${diseaseCatalogPage.content}">
+										<td class="small fw-semibold" th:text="${dc.diseaseCode}">CODE</td>
+										<td class="small">
+											<span th:text="${dc.nameEn}">Name</span>
+											<span th:if="${dc.nameKn != null}" class="text-muted" th:text="' (' + ${dc.nameKn} + ')'"></span>
+										</td>
+										<td class="small" th:text="${dc.cropName ?: 'General'}">Crop</td>
+										<td class="small text-muted" th:text="${dc.referenceSource}">Source</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- Audit Logs -->
+			<section id="audit-section" class="km-card p-4">
+				<div class="d-flex justify-content-between align-items-center mb-3">
+					<h2 class="h5 fw-bold mb-0"><i class="bi bi-shield-check text-success"></i> Audit Logs</h2>
+					<form method="get" th:action="@{/admin/dashboard}" class="d-flex gap-2">
+						<input type="text" name="auditAction" th:value="${auditAction}" class="form-control form-control-sm" placeholder="Filter by action">
+						<button type="submit" class="btn btn-outline-success btn-sm">Search</button>
+					</form>
+				</div>
+				<div th:if="${auditLogsPage.empty}" class="text-muted">No audit logs recorded yet.</div>
+				<div class="table-responsive" th:if="${!auditLogsPage.empty}">
+					<table class="table table-sm align-middle">
+						<thead>
+							<tr>
+								<th>Action</th>
+								<th>Entity</th>
+								<th>Details</th>
+								<th>Timestamp</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr th:each="log : ${auditLogsPage.content}">
+								<td><span class="badge bg-light text-dark border" th:text="${log.action}">ACTION</span></td>
+								<td class="small" th:text="${log.entityType} + ' #' + ${log.entityId}">Entity</td>
+								<td class="small" th:text="${log.details}">Details</td>
+								<td class="small text-muted" th:text="${log.createdAt}">Time</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</main>
+	</div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

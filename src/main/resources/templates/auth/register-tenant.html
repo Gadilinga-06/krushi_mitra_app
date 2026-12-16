@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Organization / FPO Onboarding — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-motion-bg d-flex flex-column">
+	<div class="km-video-stage" id="kmVideoStage" aria-hidden="true">
+		<img th:src="@{/images/login-farm-sunrise.jpg}" class="km-video-poster" alt="" aria-hidden="true">
+	</div>
+	<div class="km-video-scrim" aria-hidden="true"></div>
+
+	<nav class="navbar navbar-dark km-nav-glass km-motion-container py-3">
+		<div class="container">
+			<a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/">
+				<span class="km-crop-sway">🌾</span>
+				<span>Krushi Mitra SaaS</span>
+			</a>
+			<a th:href="@{/auth/login(role='admin')}" class="btn btn-outline-light btn-sm">Sign In</a>
+		</div>
+	</nav>
+
+	<main class="container km-motion-container py-4 py-md-5">
+		<div class="row justify-content-center">
+			<div class="col-12 col-lg-8 km-slide-in-up">
+				<div class="km-glass-card p-4 p-md-5">
+					<h1 class="h3 fw-bold text-success mb-1">Register Organization / FPO Tenant</h1>
+					<p class="text-muted small mb-4">Onboard your Farmer Producer Organization (FPO), Cooperative, or Agri Enterprise with isolated tenant data and a 14-day trial.</p>
+
+					<div th:if="${param.sessionExpired}" class="alert alert-warning">Your session expired or the server restarted. Please try submitting again.</div>
+					<div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+					<form th:action="@{/auth/register/tenant}" th:object="${tenantOnboardingRequest}" method="post">
+						<h2 class="h6 fw-bold text-success mb-3">1. Organization Details</h2>
+						<div class="row g-3 mb-3">
+							<div class="col-md-4">
+								<label class="form-label fw-semibold">Tenant Code *</label>
+								<input type="text" th:field="*{code}" class="form-control text-uppercase" placeholder="e.g. MANDYA_FPO" required>
+								<div class="text-danger small" th:errors="*{code}"></div>
+							</div>
+							<div class="col-md-5">
+								<label class="form-label fw-semibold">Organization Name *</label>
+								<input type="text" th:field="*{name}" class="form-control" placeholder="Mandya Farmers Producer Co." required>
+								<div class="text-danger small" th:errors="*{name}"></div>
+							</div>
+							<div class="col-md-3">
+								<label class="form-label fw-semibold">Type *</label>
+								<select th:field="*{organizationType}" class="form-select">
+									<option value="FPO">FPO</option>
+									<option value="COOPERATIVE">Cooperative</option>
+									<option value="AGRI_ENTERPRISE">Agri Enterprise</option>
+									<option value="NGO">NGO / KVK</option>
+								</select>
+							</div>
+						</div>
+
+						<div class="row g-3 mb-3">
+							<div class="col-md-6">
+								<label class="form-label fw-semibold">Contact Email *</label>
+								<input type="email" th:field="*{contactEmail}" class="form-control" required>
+								<div class="text-danger small" th:errors="*{contactEmail}"></div>
+							</div>
+							<div class="col-md-6">
+								<label class="form-label fw-semibold">Contact Phone</label>
+								<input type="tel" th:field="*{contactPhone}" class="form-control" placeholder="10-digit phone">
+							</div>
+						</div>
+
+						<div class="row g-3 mb-4">
+							<div class="col-md-4">
+								<label class="form-label fw-semibold">State *</label>
+								<input type="text" th:field="*{state}" class="form-control" required>
+							</div>
+							<div class="col-md-4">
+								<label class="form-label fw-semibold">District</label>
+								<input type="text" th:field="*{district}" class="form-control">
+							</div>
+							<div class="col-md-4">
+								<label class="form-label fw-semibold">Subscription Plan</label>
+								<select th:field="*{planCode}" class="form-select">
+									<option th:each="p : ${plans}" th:value="${p.code()}"
+											th:text="${p.name() + ' (₹' + p.monthlyPrice() + '/mo)'}">FPO Standard</option>
+									<option th:if="${plans == null or #lists.isEmpty(plans)}" value="FPO_STANDARD">FPO Standard</option>
+								</select>
+							</div>
+						</div>
+
+						<h2 class="h6 fw-bold text-success mb-3 border-top pt-3">2. Organization Administrator Account</h2>
+						<div class="row g-3 mb-3">
+							<div class="col-md-6">
+								<label class="form-label fw-semibold">Admin Full Name *</label>
+								<input type="text" th:field="*{adminFullName}" class="form-control" required>
+								<div class="text-danger small" th:errors="*{adminFullName}"></div>
+							</div>
+							<div class="col-md-6">
+								<label class="form-label fw-semibold">Admin Email *</label>
+								<input type="email" th:field="*{adminEmail}" class="form-control" required>
+								<div class="text-danger small" th:errors="*{adminEmail}"></div>
+							</div>
+						</div>
+
+						<div class="row g-3 mb-4">
+							<div class="col-md-6">
+								<label class="form-label fw-semibold">Admin Password *</label>
+								<input type="password" th:field="*{adminPassword}" class="form-control" required>
+								<div class="form-text">Min 8 chars with uppercase, lowercase, number &amp; special character.</div>
+								<div class="text-danger small" th:errors="*{adminPassword}"></div>
+							</div>
+							<div class="col-md-6">
+								<label class="form-label fw-semibold">Confirm Password *</label>
+								<input type="password" th:field="*{confirmPassword}" class="form-control" required>
+								<div class="text-danger small" th:errors="*{confirmPassword}"></div>
+							</div>
+						</div>
+
+						<button type="submit" class="btn btn-success btn-lg w-100 fw-semibold">Launch Organization Tenant (14-Day Trial)</button>
+					</form>
+				</div>
+			</div>
+		</div>
+	</main>
+	<script src="/js/login-motion.js"></script>
+</body>
+</html>

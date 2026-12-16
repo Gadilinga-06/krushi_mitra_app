@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title th:text="${detail.farm.name} + ' — Krushi Mitra'">Farm Details</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/farms}">← Back to My Farms</a>
+			<a th:href="@{/farmer/dashboard}" class="btn btn-light btn-sm text-success fw-semibold">Dashboard</a>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+		<div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+		<div class="km-card p-4 mb-4">
+			<div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+				<div>
+					<h1 class="h3 fw-bold text-success mb-1" th:text="${detail.farm.name}">Farm Name</h1>
+					<p class="text-muted small mb-2">
+						<span th:text="${detail.farm.district + ', ' + detail.farm.state}">Loc</span> &bull;
+						<span th:text="${detail.farm.totalAreaAcres + ' ' + detail.farm.areaUnit}">2 ACRE</span> &bull;
+						Ownership: <span th:text="${detail.farm.ownershipType}">OWNED</span>
+					</p>
+					<div class="small">
+						<span class="badge bg-light text-dark border me-1">Expenses: ₹<span th:text="${detail.totalExpenses}">0</span></span>
+						<span class="badge bg-light text-success border">Income: ₹<span th:text="${detail.totalIncome}">0</span></span>
+					</div>
+				</div>
+				<button class="btn btn-outline-success" data-bs-toggle="collapse" data-bs-target="#editFarmBox">
+					<i class="bi bi-pencil"></i> Edit Farm Details
+				</button>
+			</div>
+
+			<div class="collapse mt-3" id="editFarmBox">
+				<form th:action="@{/farmer/farms/{id}/update(id=${detail.farm.id})}" th:object="${farmEditRequest}" method="post" class="p-3 bg-light rounded-3 row g-2 km-loading-form">
+					<div class="col-md-4"><label class="form-label small">Farm Name</label><input type="text" th:field="*{name}" class="form-control" required></div>
+					<div class="col-md-4"><label class="form-label small">District</label><input type="text" th:field="*{district}" class="form-control" required></div>
+					<div class="col-md-4"><label class="form-label small">State</label><input type="text" th:field="*{state}" class="form-control" required></div>
+					<div class="col-md-3"><label class="form-label small">Area</label><input type="number" step="0.01" th:field="*{totalAreaAcres}" class="form-control" required></div>
+					<div class="col-md-3">
+						<label class="form-label small">Unit</label>
+						<select th:field="*{areaUnit}" class="form-select">
+							<option value="ACRE">Acre</option>
+							<option value="HECTARE">Hectare</option>
+							<option value="GUNTA">Gunta</option>
+						</select>
+					</div>
+					<div class="col-md-3"><label class="form-label small">Soil Type</label><input type="text" th:field="*{soilType}" class="form-control" required></div>
+					<div class="col-md-3"><label class="form-label small">Water Source</label><input type="text" th:field="*{waterSource}" class="form-control"></div>
+					<div class="col-12"><button type="submit" class="btn btn-success">Update Farm</button></div>
+				</form>
+			</div>
+		</div>
+
+		<!-- Fields Management -->
+		<div class="km-card p-4">
+			<div class="d-flex justify-content-between align-items-center mb-3">
+				<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-grid-3x3-gap-fill"></i> Fields / Plots</h2>
+				<button class="btn btn-success" data-bs-toggle="collapse" data-bs-target="#addFieldBox">+ Add Field</button>
+			</div>
+
+			<div class="collapse mb-4" id="addFieldBox">
+				<form th:action="@{/farmer/farms/{id}/fields(id=${detail.farm.id})}" th:object="${fieldRequest}" method="post" class="p-3 bg-light rounded-3 row g-2 km-loading-form">
+					<div class="col-md-4"><input type="text" th:field="*{name}" class="form-control" placeholder="Field Name (e.g. North Plot)" required></div>
+					<div class="col-md-2"><input type="text" th:field="*{surveyNumber}" class="form-control" placeholder="Survey No."></div>
+					<div class="col-md-2"><input type="number" step="0.01" min="0.01" th:field="*{areaAcres}" class="form-control" placeholder="Area" required></div>
+					<div class="col-md-2">
+						<select th:field="*{areaUnit}" class="form-select">
+							<option value="ACRE">Acre</option>
+							<option value="HECTARE">Hectare</option>
+							<option value="GUNTA">Gunta</option>
+						</select>
+					</div>
+					<div class="col-md-2"><input type="text" th:field="*{soilType}" class="form-control" placeholder="Soil Type" required></div>
+					<div class="col-md-4"><input type="text" th:field="*{irrigationType}" class="form-control" placeholder="Irrigation Type (Drip/Canal)"></div>
+					<div class="col-md-4"><input type="text" th:field="*{waterAvailability}" class="form-control" placeholder="Water Availability (Perennial/Seasonal)"></div>
+					<div class="col-md-4"><input type="text" th:field="*{notes}" class="form-control" placeholder="Field notes"></div>
+					<div class="col-12"><button type="submit" class="btn btn-success">Save Field</button></div>
+				</form>
+			</div>
+
+			<div th:if="${#lists.isEmpty(detail.fields)}" class="text-muted">No fields added to this farm yet.</div>
+			<div class="row g-3" th:if="${!#lists.isEmpty(detail.fields)}">
+				<div class="col-md-6" th:each="fl : ${detail.fields}">
+					<div class="border rounded-3 p-3 h-100">
+						<div class="d-flex justify-content-between align-items-start mb-2">
+							<div>
+								<strong th:text="${fl.name}">Plot</strong>
+								<span th:if="${fl.surveyNumber != null}" class="small text-muted" th:text="' (#' + ${fl.surveyNumber} + ')'"></span>
+							</div>
+							<span class="badge" th:classappend="${fl.archived} ? 'bg-secondary' : 'bg-success'"
+								  th:text="${fl.archived} ? 'Archived' : ${fl.areaAcres} + ' ' + ${fl.areaUnit}">1 ACRE</span>
+						</div>
+						<div class="small text-muted mb-2">
+							Soil: <span th:text="${fl.soilType}">Red</span> &bull;
+							Irrigation: <span th:text="${fl.irrigationType}">Drip</span> &bull;
+							Water: <span th:text="${fl.waterAvailability}">Seasonal</span>
+						</div>
+						<div class="small mb-2">
+							<strong>Current Crop:</strong>
+							<span th:text="${fl.currentCropName != null ? fl.currentCropName : 'Fallow / None'}">None</span>
+						</div>
+						<div class="small text-muted mb-2" th:if="${!#lists.isEmpty(fl.previousCrops)}">
+							<strong>Previous Crops:</strong> <span th:text="${#strings.listJoin(fl.previousCrops, ', ')}"></span>
+						</div>
+						<form th:if="${!fl.archived}" th:action="@{/farmer/fields/{id}/archive(id=${fl.id})}" method="post" class="d-inline"
+							  data-confirm="Archive this field?">
+							<input type="hidden" name="farmId" th:value="${detail.farm.id}">
+							<button type="submit" class="btn btn-outline-danger btn-sm">Archive Field</button>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

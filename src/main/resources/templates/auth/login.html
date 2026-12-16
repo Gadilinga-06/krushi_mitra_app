@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" content="#1b5e20">
+	<title th:text="#{auth.login.heading} + ' — ' + #{app.name}">Sign In — Krushi Mitra</title>
+	<link rel="manifest" th:href="@{/manifest.webmanifest}">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-motion-bg d-flex flex-column" th:attr="data-initial-role=${selectedRole}">
+	<!-- Local HTML5 Background Video with Static Poster Fallback & Reduced-Motion Support -->
+	<div class="km-video-stage" id="kmVideoStage" aria-hidden="true">
+		<img th:src="@{/images/login-farm-sunrise.jpg}" class="km-video-poster" alt="" aria-hidden="true">
+		<video id="kmBgVideo" class="km-video-el" autoplay muted loop playsinline preload="metadata"
+			   th:poster="@{/images/login-farm-sunrise.jpg}" aria-hidden="true">
+			<source th:src="@{/videos/farm-background.mp4}" type="video/mp4">
+		</video>
+	</div>
+	<div class="km-video-scrim" aria-hidden="true"></div>
+
+	<nav class="navbar navbar-dark km-nav-glass km-motion-container py-3">
+		<div class="container">
+			<a class="navbar-brand fw-bold fs-4 d-flex align-items-center gap-2 km-logo-entrance" href="/">
+				<span class="km-crop-sway" aria-hidden="true">🌾</span>
+				<span th:text="#{auth.brand.name}">KRUSHI MITRA</span>
+			</a>
+			<div class="d-flex align-items-center flex-wrap gap-2">
+				<div class="btn-group btn-group-sm" role="group" aria-label="Language switcher">
+					<a th:href="@{/auth/login(role=${selectedRole},lang='en')}" class="btn btn-outline-light">EN</a>
+					<a th:href="@{/auth/login(role=${selectedRole},lang='kn')}" class="btn btn-outline-light">ಕನ್ನಡ</a>
+				</div>
+				<a th:href="@{/auth/register/farmer}" class="btn btn-light btn-sm fw-semibold text-success d-none d-md-inline-flex"
+				   th:text="#{auth.nav.registerFarmer}">Create Farmer Account</a>
+				<a href="/" class="btn btn-outline-light btn-sm" th:text="#{auth.nav.home}">Home</a>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container km-motion-container my-auto py-4 py-lg-5">
+		<div class="row align-items-center g-4 g-lg-5">
+			<!-- Mobile Brand Summary -->
+			<div class="col-12 d-lg-none text-white">
+				<div class="km-logo-entrance">
+					<div class="fw-bold small text-warning text-uppercase mb-1" th:text="#{auth.brand.name}">KRUSHI MITRA</div>
+					<h1 class="h3 fw-bold mb-1" th:text="#{auth.brand.slogan}">Smart Agriculture. Better Decisions. Stronger Farmers.</h1>
+					<p class="small text-white-50 mb-0" th:text="#{auth.brand.support}">Your trusted digital companion for smarter farming.</p>
+				</div>
+			</div>
+
+			<!-- Desktop Cinematic Platform Showcase -->
+			<div class="col-lg-6 d-none d-lg-block km-slide-in-left">
+				<div class="km-hero-glass p-4 p-xl-5">
+					<div class="km-live-badge mb-3">
+						<i class="bi bi-stars" aria-hidden="true"></i>
+						<span th:text="#{auth.brand.name}">KRUSHI MITRA</span>
+					</div>
+					<h1 class="display-6 fw-bold mb-3" th:text="#{auth.brand.slogan}">
+						Smart Agriculture. Better Decisions. Stronger Farmers.
+					</h1>
+					<p class="fs-5 text-white-50 mb-4" th:text="#{auth.brand.support}">
+						Your trusted digital companion for smarter farming.
+					</p>
+
+					<!-- Active Role Spotlight -->
+					<div class="km-persona-banner mb-4">
+						<div class="d-flex align-items-center gap-3">
+							<span class="fs-2" id="heroPersonaIcon" aria-hidden="true">🌾</span>
+							<div>
+								<div class="fw-bold text-warning small text-uppercase" id="heroPersonaTag">Farmer Workspace</div>
+								<div class="small text-white" id="heroPersonaDesc">
+									Access weather alerts, mandi prices, crop advisories, disease checks, and farm records with your mobile number.
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="row g-3 mb-4">
+						<div class="col-6">
+							<div class="km-feature-pill">
+								<div class="fs-6 fw-semibold mb-1"><i class="bi bi-cloud-sun text-warning me-1" aria-hidden="true"></i> Real-Time Weather</div>
+								<div class="small text-white-50">District forecasts &amp; severe weather alerts</div>
+							</div>
+						</div>
+						<div class="col-6">
+							<div class="km-feature-pill">
+								<div class="fs-6 fw-semibold mb-1"><i class="bi bi-graph-up-arrow text-warning me-1" aria-hidden="true"></i> APMC Market Prices</div>
+								<div class="small text-white-50">Mandi price discovery across Indian states</div>
+							</div>
+						</div>
+						<div class="col-6">
+							<div class="km-feature-pill">
+								<div class="fs-6 fw-semibold mb-1"><i class="bi bi-shield-check text-warning me-1" aria-hidden="true"></i> Crop Health Care</div>
+								<div class="small text-white-50">Leaf screening &amp; expert advisor review</div>
+							</div>
+						</div>
+						<div class="col-6">
+							<div class="km-feature-pill">
+								<div class="fs-6 fw-semibold mb-1"><i class="bi bi-mic text-warning me-1" aria-hidden="true"></i> Multilingual Voice</div>
+								<div class="small text-white-50">Kannada, English &amp; regional guidance</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="small text-white-50 d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2 border-top border-light border-opacity-25">
+						<span><i class="bi bi-lock-fill text-warning me-1" aria-hidden="true"></i> Password &amp; Role Verified</span>
+						<span><i class="bi bi-building-check text-warning me-1" aria-hidden="true"></i> Multi-Tenant Isolated</span>
+					</div>
+				</div>
+			</div>
+
+			<!-- Right Authentication Card -->
+			<div class="col-12 col-lg-6 km-slide-in-up">
+				<div class="km-glass-card p-4 p-md-5">
+					<div class="d-flex justify-content-between align-items-start mb-3">
+						<div>
+							<h2 class="h3 fw-bold text-success mb-1" th:text="#{auth.login.heading}">Sign In</h2>
+							<p class="text-muted small mb-0" th:text="#{auth.login.subheading}">
+								Select your role card to access your Krushi Mitra workspace.
+							</p>
+						</div>
+						<span class="fs-2 km-crop-sway" id="roleEmoji" aria-hidden="true">🌾</span>
+					</div>
+
+					<div th:if="${param.sessionExpired}" class="alert alert-warning py-2 small" role="alert">
+						Your session expired or the server restarted. Please sign in again.
+					</div>
+					<div th:if="${param.logout}" class="alert alert-info py-2 small" role="status">
+						You have been signed out safely.
+					</div>
+					<div th:if="${successMessage}" class="alert alert-success py-2 small" role="status" th:text="${successMessage}"></div>
+					<div th:if="${param.error}" class="alert alert-danger py-2 small" role="alert">
+						Invalid credentials for the selected role, account temporarily locked, or advisor verification/approval is still pending.
+					</div>
+
+					<!-- Exactly Three Primary Role Cards -->
+					<div class="km-role-grid mb-4" id="kmRoleTablist" role="tablist" aria-label="Select Account Role">
+						<button type="button" role="tab" id="tab-farmer" class="km-role-btn"
+								th:classappend="${selectedRole == 'farmer'} ? ' active' : ''"
+								th:attr="aria-selected=${selectedRole == 'farmer'},tabindex=${selectedRole == 'farmer' ? '0' : '-1'}"
+								aria-controls="panel-farmer" data-role="farmer">
+							<span class="fs-5" aria-hidden="true">🌾</span>
+							<span th:text="#{auth.role.farmer}">Farmer</span>
+							<span class="km-role-desc" th:text="#{auth.role.farmer.desc}">Mobile + Password</span>
+						</button>
+						<button type="button" role="tab" id="tab-advisor" class="km-role-btn"
+								th:classappend="${selectedRole == 'advisor'} ? ' active' : ''"
+								th:attr="aria-selected=${selectedRole == 'advisor'},tabindex=${selectedRole == 'advisor' ? '0' : '-1'}"
+								aria-controls="panel-advisor" data-role="advisor">
+							<span class="fs-5" aria-hidden="true">🧑‍🔬</span>
+							<span th:text="#{auth.role.advisor}">Agricultural Advisor</span>
+							<span class="km-role-desc" th:text="#{auth.role.advisor.desc}">Email + Password</span>
+						</button>
+						<button type="button" role="tab" id="tab-admin" class="km-role-btn"
+								th:classappend="${selectedRole == 'admin'} ? ' active' : ''"
+								th:attr="aria-selected=${selectedRole == 'admin'},tabindex=${selectedRole == 'admin' ? '0' : '-1'}"
+								aria-controls="panel-admin" data-role="admin">
+							<span class="fs-5" aria-hidden="true">🛡️</span>
+							<span th:text="#{auth.role.admin}">Admin</span>
+							<span class="km-role-desc" th:text="#{auth.role.admin.desc}">Administrator Email</span>
+						</button>
+					</div>
+
+					<!-- 1. FARMER LOGIN FORM (Mobile + Password) -->
+					<section id="panel-farmer" role="tabpanel" aria-labelledby="tab-farmer"
+							 th:classappend="${selectedRole == 'farmer'} ? '' : ' d-none'"
+							 th:hidden="${selectedRole != 'farmer'}">
+						<form th:action="@{/auth/login}" method="post" class="km-login-form" novalidate>
+							<input type="hidden" name="loginRole" value="FARMER">
+
+							<div class="mb-3">
+								<label for="farmerMobile" class="form-label fw-semibold">Registered Mobile Number</label>
+								<div class="input-group input-group-lg">
+									<span class="input-group-text bg-white text-success"><i class="bi bi-phone-fill" aria-hidden="true"></i></span>
+									<input type="tel" id="farmerMobile" name="email" class="form-control"
+										   inputmode="numeric" autocomplete="tel"
+										   placeholder="Enter 10-digit mobile number"
+										   pattern="^(\+91|91|0)?[\s\-]?[6-9]\d{9}$" required>
+								</div>
+								<div class="invalid-feedback">Enter your registered 10-digit Indian mobile number.</div>
+							</div>
+
+							<div class="mb-3">
+								<label for="farmerPassword" class="form-label fw-semibold">Password</label>
+								<div class="input-group input-group-lg">
+									<span class="input-group-text bg-white text-success"><i class="bi bi-lock-fill" aria-hidden="true"></i></span>
+									<input type="password" id="farmerPassword" name="password" class="form-control"
+										   autocomplete="current-password" placeholder="Enter your password" required>
+									<button type="button" class="btn btn-outline-secondary km-toggle-password"
+											data-target="farmerPassword" aria-pressed="false" aria-label="Show or hide farmer password">
+										<i class="bi bi-eye" aria-hidden="true"></i>
+									</button>
+								</div>
+							</div>
+
+							<details class="mb-3" id="farmerTenantDetails" th:open="${prefillTenantCode != null and selectedRole == 'farmer'}">
+								<summary class="small text-muted">Organization / FPO Tenant Code (Optional)</summary>
+								<label for="farmerTenantCode" class="visually-hidden">Organization or FPO Tenant Code</label>
+								<input type="text" id="farmerTenantCode" name="tenantCode" class="form-control mt-2 text-uppercase"
+									   placeholder="Leave blank for public platform">
+							</details>
+
+							<button type="submit" class="btn btn-success btn-lg w-100 fw-semibold km-btn-motion">
+								Sign In as Farmer <span aria-hidden="true">→</span>
+							</button>
+						</form>
+
+						<div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-2 border-top small gap-2">
+							<a th:href="@{/auth/forgot-password}" class="text-decoration-none">Forgot Password?</a>
+							<a th:href="@{/auth/register/farmer}" class="text-success fw-semibold text-decoration-none">
+								Create Farmer Account <span aria-hidden="true">→</span>
+							</a>
+						</div>
+					</section>
+
+					<!-- 2. AGRICULTURAL ADVISOR LOGIN FORM (Email + Password) -->
+					<section id="panel-advisor" role="tabpanel" aria-labelledby="tab-advisor"
+							 th:classappend="${selectedRole == 'advisor'} ? '' : ' d-none'"
+							 th:hidden="${selectedRole != 'advisor'}">
+						<form th:action="@{/auth/login}" method="post" class="km-login-form" novalidate>
+							<input type="hidden" name="loginRole" value="ADVISOR">
+
+							<div class="mb-3">
+								<label for="advisorEmail" class="form-label fw-semibold">Registered Email Address</label>
+								<div class="input-group input-group-lg">
+									<span class="input-group-text bg-white text-success"><i class="bi bi-envelope-fill" aria-hidden="true"></i></span>
+									<input type="email" id="advisorEmail" name="email" class="form-control"
+										   autocomplete="email" placeholder="advisor@example.com" required>
+								</div>
+								<div class="invalid-feedback">Enter your registered advisor email address.</div>
+							</div>
+
+							<div class="mb-3">
+								<label for="advisorPassword" class="form-label fw-semibold">Password</label>
+								<div class="input-group input-group-lg">
+									<span class="input-group-text bg-white text-success"><i class="bi bi-lock-fill" aria-hidden="true"></i></span>
+									<input type="password" id="advisorPassword" name="password" class="form-control"
+										   autocomplete="current-password" placeholder="Enter your password" required>
+									<button type="button" class="btn btn-outline-secondary km-toggle-password"
+											data-target="advisorPassword" aria-pressed="false" aria-label="Show or hide advisor password">
+										<i class="bi bi-eye" aria-hidden="true"></i>
+									</button>
+								</div>
+							</div>
+
+							<details class="mb-3" id="advisorTenantDetails">
+								<summary class="small text-muted">Organization / FPO Tenant Code (Optional)</summary>
+								<label for="advisorTenantCode" class="visually-hidden">Organization or FPO Tenant Code</label>
+								<input type="text" id="advisorTenantCode" name="tenantCode" class="form-control mt-2 text-uppercase"
+									   placeholder="Leave blank for public platform">
+							</details>
+
+							<div class="alert alert-light border small py-2 mb-3">
+								<i class="bi bi-info-circle text-success me-1" aria-hidden="true"></i>
+								New advisors must verify their email link and await administrator approval before signing in.
+							</div>
+
+							<button type="submit" class="btn btn-success btn-lg w-100 fw-semibold km-btn-motion">
+								Sign In as Advisor <span aria-hidden="true">→</span>
+							</button>
+						</form>
+
+						<div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-2 border-top small gap-2">
+							<a th:href="@{/auth/forgot-password}" class="text-decoration-none">Forgot Password?</a>
+							<a th:href="@{/auth/register/advisor}" class="text-success fw-semibold text-decoration-none">
+								Register as Agricultural Advisor <span aria-hidden="true">→</span>
+							</a>
+						</div>
+					</section>
+
+					<!-- 3. ADMIN LOGIN FORM (Administrator Email + Password, No Public Admin Signup) -->
+					<section id="panel-admin" role="tabpanel" aria-labelledby="tab-admin"
+							 th:classappend="${selectedRole == 'admin'} ? '' : ' d-none'"
+							 th:hidden="${selectedRole != 'admin'}">
+						<form th:action="@{/auth/login}" method="post" class="km-login-form" novalidate>
+							<input type="hidden" name="loginRole" value="ADMIN">
+
+							<div class="mb-3">
+								<label for="adminEmail" class="form-label fw-semibold">Administrator Email</label>
+								<div class="input-group input-group-lg">
+									<span class="input-group-text bg-white text-success"><i class="bi bi-shield-lock-fill" aria-hidden="true"></i></span>
+									<input type="email" id="adminEmail" name="email" class="form-control"
+										   autocomplete="email" placeholder="administrator@organization.in" required>
+								</div>
+								<div class="invalid-feedback">Enter your administrator email address.</div>
+							</div>
+
+							<div class="mb-3">
+								<label for="adminPassword" class="form-label fw-semibold">Password</label>
+								<div class="input-group input-group-lg">
+									<span class="input-group-text bg-white text-success"><i class="bi bi-lock-fill" aria-hidden="true"></i></span>
+									<input type="password" id="adminPassword" name="password" class="form-control"
+										   autocomplete="current-password" placeholder="Enter your password" required>
+									<button type="button" class="btn btn-outline-secondary km-toggle-password"
+											data-target="adminPassword" aria-pressed="false" aria-label="Show or hide admin password">
+										<i class="bi bi-eye" aria-hidden="true"></i>
+									</button>
+								</div>
+							</div>
+
+							<details class="mb-3" id="adminTenantDetails" th:open="${prefillTenantCode != null}">
+								<summary class="small text-muted">Organization / FPO Tenant Code (Optional)</summary>
+								<label for="adminTenantCode" class="visually-hidden">Organization or FPO Tenant Code</label>
+								<input type="text" id="adminTenantCode" name="tenantCode" class="form-control mt-2 text-uppercase"
+									   th:value="${prefillTenantCode}"
+									   placeholder="Leave blank for platform root, or enter FPO tenant code">
+							</details>
+
+							<button type="submit" class="btn btn-success btn-lg w-100 fw-semibold km-btn-motion">
+								Sign In as Admin <span aria-hidden="true">→</span>
+							</button>
+						</form>
+
+						<div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-2 border-top small gap-2">
+							<a th:href="@{/auth/forgot-password}" class="text-decoration-none">Forgot Password?</a>
+							<a th:href="@{/auth/register/tenant}" class="text-success fw-semibold text-decoration-none">
+								Onboard FPO / Organization <span aria-hidden="true">→</span>
+							</a>
+						</div>
+					</section>
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/login-motion.js}"></script>
+</body>
+</html>

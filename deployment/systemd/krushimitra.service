@@ -1,0 +1,40 @@
+[Unit]
+Description=Krushi Mitra Multi-Tenant AgriTech SaaS (Spring Boot)
+Documentation=https://github.com/Gadilinga-06/krushi_mitra_app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=krushimitra
+Group=krushimitra
+WorkingDirectory=/opt/krushimitra
+EnvironmentFile=/etc/krushimitra/krushimitra.env
+
+# Graceful JVM execution on Ubuntu ARM64 (Oracle Cloud Always Free)
+ExecStart=/bin/sh -c 'exec /usr/bin/java ${JAVA_OPTS:-"-Xms256m -Xmx512m -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+UseStringDeduplication -XX:MaxMetaspaceSize=192m"} -Dspring.profiles.active=${SPRING_PROFILES_ACTIVE:-production} -jar /opt/krushimitra/app.jar'
+
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=120
+TimeoutStopSec=30
+
+# Systemd Security Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/opt/krushimitra/uploads /var/log/krushimitra
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=krushimitra
+
+[Install]
+WantedBy=multi-user.target

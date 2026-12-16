@@ -1,0 +1,25 @@
+# ============================================================================
+# Krushi Mitra - Local Development Override Template
+# Copy this file to `application-local.properties` (git-ignored) in the project
+# root (or set matching environment variables in Eclipse Run Configuration).
+# Never commit `application-local.properties` or real credentials to Git.
+# ============================================================================
+
+# Local MySQL connection credentials
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=krushi_mitra
+DB_USERNAME=root
+DB_PASSWORD=<YOUR_LOCAL_MYSQL_PASSWORD>
+# Optional full JDBC URL override (used automatically by application-dev.properties if omitted):
+# DB_URL=jdbc:mysql://localhost:3306/krushi_mitra?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata&characterEncoding=UTF-8
+
+# Initial platform administrator bootstrap (used only if no ROLE_ADMIN exists)
+# Either ADMIN_BOOTSTRAP_EMAIL or ADMIN_BOOTSTRAP_USERNAME is supported.
+ADMIN_BOOTSTRAP_EMAIL=<YOUR_LOCAL_ADMIN_EMAIL>
+ADMIN_BOOTSTRAP_USERNAME=<YOUR_LOCAL_ADMIN_EMAIL>
+ADMIN_BOOTSTRAP_PASSWORD=<STRONG_LOCAL_ADMIN_PASSWORD>
+
+# Persistent local encryption key so uploaded documents/receipts survive restarts
+DOCUMENT_ENCRYPTION_KEY=<GENERATE_RANDOM_SECRET_FOR_LOCAL_DEV>
+JWT_SECRET=<GENERATE_AT_LEAST_32_CHAR_RANDOM_JWT_SECRET>

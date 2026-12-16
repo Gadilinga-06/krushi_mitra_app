@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>My Profile — Krushi Mitra</title>
+	<link rel="manifest" th:href="@{/manifest.webmanifest}">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/dashboard}">🌾 <span th:text="#{app.name}">Krushi Mitra</span></a>
+			<div class="d-flex align-items-center gap-2">
+				<a th:href="@{/farmer/dashboard}" class="btn btn-light btn-sm text-success fw-semibold">← Dashboard</a>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+			<span th:text="${successMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+		<div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+			<span th:text="${errorMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+
+		<div class="row g-4">
+			<!-- Farmer Profile Form -->
+			<div class="col-lg-8">
+				<section class="km-card p-4">
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<div>
+							<h1 class="h5 fw-bold text-success mb-1"><i class="bi bi-person-vcard"></i> Farmer Profile</h1>
+							<div class="small text-muted">
+								Registered Mobile: <strong th:text="${profile.mobileNumber}">+91XXXXXXXXXX</strong>
+								<span th:if="${profile.kycVerified}" class="badge bg-success ms-2">KYC Verified</span>
+							</div>
+						</div>
+					</div>
+
+					<form th:action="@{/farmer/profile}" th:object="${farmerProfileRequest}" method="post" class="row g-3 km-loading-form">
+						<div class="col-md-6">
+							<label class="form-label small fw-semibold">Full Name *</label>
+							<input type="text" th:field="*{fullName}" class="form-control" required maxlength="150">
+						</div>
+						<div class="col-md-6">
+							<label class="form-label small fw-semibold">Optional Email (for password recovery &amp; alerts)</label>
+							<input type="email" th:field="*{email}" class="form-control" maxlength="150" placeholder="farmer@example.in">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Preferred Language</label>
+							<select th:field="*{preferredLanguage}" class="form-select">
+								<option value="kn">ಕನ್ನಡ (Kannada)</option>
+								<option value="en">English</option>
+								<option value="hi">हिन्दी (Hindi)</option>
+								<option value="te">తెలుగు (Telugu)</option>
+								<option value="ta">தமிழ் (Tamil)</option>
+							</select>
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Village</label>
+							<input type="text" th:field="*{village}" class="form-control" maxlength="120">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Taluk</label>
+							<input type="text" th:field="*{taluk}" class="form-control" maxlength="120">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">District *</label>
+							<input type="text" th:field="*{district}" class="form-control" required maxlength="120">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">State *</label>
+							<input type="text" th:field="*{state}" class="form-control" required maxlength="80">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Pincode</label>
+							<input type="text" th:field="*{pincode}" class="form-control" maxlength="6" pattern="^\d{6}$|^$">
+						</div>
+
+						<hr class="my-2">
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Total Land (Acres)</label>
+							<input type="number" step="0.01" min="0" th:field="*{totalLandAcres}" class="form-control">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Farming Experience (Years)</label>
+							<input type="number" min="0" max="100" th:field="*{farmingExperienceYears}" class="form-control">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Primary Soil Type</label>
+							<select th:field="*{primarySoilType}" class="form-select">
+								<option value="">Select soil type</option>
+								<option value="Red Loam">Red Loam</option>
+								<option value="Black Cotton Soil">Black Cotton Soil</option>
+								<option value="Alluvial">Alluvial</option>
+								<option value="Laterite">Laterite</option>
+								<option value="Sandy Loam">Sandy Loam</option>
+								<option value="Clay Loam">Clay Loam</option>
+							</select>
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Landholding Category</label>
+							<select th:field="*{landholdingCategory}" class="form-select">
+								<option value="">Select category</option>
+								<option value="MARGINAL">Marginal (&lt; 2.5 acres)</option>
+								<option value="SMALL">Small (2.5 - 5 acres)</option>
+								<option value="MEDIUM">Medium (5 - 25 acres)</option>
+								<option value="LARGE">Large (&gt; 25 acres)</option>
+							</select>
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Ownership Status</label>
+							<select th:field="*{ownershipStatus}" class="form-select">
+								<option value="">Select ownership</option>
+								<option value="OWNER">Owner</option>
+								<option value="TENANT">Tenant</option>
+								<option value="SHARECROPPER">Sharecropper</option>
+							</select>
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Primary Farming Activity</label>
+							<input type="text" th:field="*{primaryFarmingActivity}" class="form-control" maxlength="60" placeholder="e.g. Crop Cultivation">
+						</div>
+						<div class="col-md-6">
+							<label class="form-label small fw-semibold">Primary Crops</label>
+							<input type="text" th:field="*{primaryCrops}" class="form-control" maxlength="300" placeholder="e.g. Ragi, Paddy, Chilli">
+						</div>
+						<div class="col-md-3">
+							<label class="form-label small fw-semibold">Social Category</label>
+							<select th:field="*{socialCategory}" class="form-select">
+								<option value="">Select</option>
+								<option value="GENERAL">General</option>
+								<option value="OBC">OBC</option>
+								<option value="SC">SC</option>
+								<option value="ST">ST</option>
+							</select>
+						</div>
+						<div class="col-md-3">
+							<label class="form-label small fw-semibold">Annual Income Range</label>
+							<select th:field="*{annualIncomeRange}" class="form-select">
+								<option value="">Select</option>
+								<option value="BELOW_1L">Below ₹1 Lakh</option>
+								<option value="1L_TO_3L">₹1L - ₹3L</option>
+								<option value="3L_TO_5L">₹3L - ₹5L</option>
+								<option value="ABOVE_5L">Above ₹5L</option>
+							</select>
+						</div>
+
+						<div class="col-12 d-flex flex-wrap gap-4 pt-2">
+							<div class="form-check form-switch">
+								<input type="checkbox" th:field="*{irrigationAccess}" class="form-check-input" id="fIrr">
+								<label class="form-check-label small fw-semibold" for="fIrr">Irrigation Available</label>
+							</div>
+							<div class="form-check">
+								<input type="checkbox" th:field="*{hasBankAccount}" class="form-check-input" id="fBank">
+								<label class="form-check-label small" for="fBank">Bank Account Linked</label>
+							</div>
+							<div class="form-check">
+								<input type="checkbox" th:field="*{hasAadhaar}" class="form-check-input" id="fAadhaar">
+								<label class="form-check-label small" for="fAadhaar">Aadhaar Available</label>
+							</div>
+							<div class="form-check">
+								<input type="checkbox" th:field="*{hasFruitsId}" class="form-check-input" id="fFruits">
+								<label class="form-check-label small" for="fFruits">FRUITS ID Available</label>
+							</div>
+						</div>
+
+						<div class="col-12 pt-2">
+							<button type="submit" class="btn btn-success fw-semibold px-4">
+								<i class="bi bi-check-circle me-1"></i> Save Profile
+							</button>
+						</div>
+					</form>
+				</section>
+			</div>
+
+			<!-- Change Password -->
+			<div class="col-lg-4">
+				<section class="km-card p-4">
+					<h2 class="h5 fw-bold text-success mb-3"><i class="bi bi-shield-lock"></i> Change Password</h2>
+					<form th:action="@{/farmer/profile/password}" th:object="${passwordRequest}" method="post" class="row g-3 km-loading-form">
+						<div class="col-12">
+							<label class="form-label small fw-semibold">Current Password *</label>
+							<input type="password" th:field="*{currentPassword}" class="form-control" required maxlength="72">
+						</div>
+						<div class="col-12">
+							<label class="form-label small fw-semibold">New Password *</label>
+							<input type="password" th:field="*{newPassword}" class="form-control" required minlength="8" maxlength="72">
+							<div class="form-text">8–72 chars with uppercase, lowercase, digit &amp; special character.</div>
+						</div>
+						<div class="col-12">
+							<label class="form-label small fw-semibold">Confirm New Password *</label>
+							<input type="password" th:field="*{confirmNewPassword}" class="form-control" required minlength="8" maxlength="72">
+						</div>
+						<div class="col-12">
+							<button type="submit" class="btn btn-outline-success w-100 fw-semibold">Update Password</button>
+						</div>
+					</form>
+				</section>
+			</div>
+		</div>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

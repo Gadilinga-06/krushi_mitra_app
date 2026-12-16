@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>OpenAPI 3 Reference — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/}">🌾 Krushi Mitra API Explorer</a>
+			<div class="d-flex gap-2">
+				<a th:href="@{/v3/api-docs}" class="btn btn-outline-light btn-sm">Raw OpenAPI JSON</a>
+				<a th:href="@{/auth/login}" class="btn btn-light btn-sm text-success fw-semibold">Sign In</a>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<section class="km-card p-4 mb-4">
+			<h1 class="h4 fw-bold text-success mb-1">Krushi Mitra OpenAPI 3.0.3 Endpoints</h1>
+			<p class="small text-muted mb-3">Dynamically generated from active Spring MVC REST controllers (<code id="endpointCount">loading...</code>).</p>
+			<input type="search" id="apiFilter" class="form-control mb-3" placeholder="Filter endpoints by path, method, or tag...">
+			<div id="apiList" class="vstack gap-2"></div>
+		</section>
+	</main>
+
+	<script>
+		fetch("/v3/api-docs")
+			.then((r) => r.json())
+			.then((spec) => {
+				const rows = [];
+				for (const [path, ops] of Object.entries(spec.paths || {})) {
+					for (const [method, op] of Object.entries(ops)) {
+						rows.push({ path, method: method.toUpperCase(), tag: (op.tags || [])[0] || "", summary: op.summary || "" });
+					}
+				}
+				const countEl = document.getElementById("endpointCount");
+				const listEl = document.getElementById("apiList");
+				const filterEl = document.getElementById("apiFilter");
+				countEl.textContent = rows.length + " endpoints";
+				function render(q) {
+					const needle = (q || "").toLowerCase();
+					listEl.innerHTML = "";
+					rows.filter((r) => (r.path + " " + r.method + " " + r.tag).toLowerCase().includes(needle))
+						.forEach((r) => {
+							const div = document.createElement("div");
+							div.className = "border rounded-3 p-2 d-flex flex-wrap justify-content-between align-items-center gap-2";
+							const badge = r.method === "GET" ? "bg-success" : (r.method === "POST" ? "bg-primary" : (r.method === "DELETE" ? "bg-danger" : "bg-warning text-dark"));
+							div.innerHTML = `<div><span class="badge ${badge} me-2">${r.method}</span><code>${r.path}</code></div><div class="small text-muted">${r.tag} · ${r.summary}</div>`;
+							listEl.appendChild(div);
+						});
+				}
+				render("");
+				filterEl.addEventListener("input", (e) => render(e.target.value));
+			});
+	</script>
+</body>
+</html>

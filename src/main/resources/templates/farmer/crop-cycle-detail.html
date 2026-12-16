@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title th:text="${cycle.cropNameEn} + ' Timeline — Krushi Mitra'">Crop Cycle</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/crops}">← Back to My Crops</a>
+			<a th:href="@{/farmer/reports}" class="btn btn-outline-light btn-sm">Reports</a>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+		<div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+		<!-- Cycle Summary & Harvest Update -->
+		<div class="km-card p-4 mb-4">
+			<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+				<div>
+					<h1 class="h3 fw-bold text-success mb-1" th:text="${cycle.cropNameEn + (cycle.cropNameKn != null ? ' (' + cycle.cropNameKn + ')' : '')}">Ragi</h1>
+					<p class="small text-muted mb-0" th:text="${cycle.farmName + ' → ' + cycle.fieldName + ' • ' + cycle.season}">Farm</p>
+				</div>
+				<span class="badge bg-primary fs-6" th:text="${cycle.status}">GROWING</span>
+			</div>
+
+			<div class="row g-2 mb-3 small">
+				<div class="col-6 col-md-3 p-2 bg-light rounded"><strong>Sowing:</strong> <span th:text="${cycle.sowingDate}"></span></div>
+				<div class="col-6 col-md-3 p-2 bg-light rounded"><strong>Expected Harvest:</strong> <span th:text="${cycle.expectedHarvestDate}"></span></div>
+				<div class="col-6 col-md-3 p-2 bg-light rounded"><strong>Cycle Expenses:</strong> ₹<span th:text="${cycle.cycleExpenses}">0</span></div>
+				<div class="col-6 col-md-3 p-2 bg-light rounded"><strong>Cycle Income:</strong> ₹<span th:text="${cycle.cycleIncome}">0</span></div>
+			</div>
+
+			<form th:action="@{/farmer/cycles/{id}/update(id=${cycle.id})}" th:object="${cycleUpdateRequest}" method="post" class="row g-2 border-top pt-3 km-loading-form">
+				<div class="col-md-2">
+					<label class="form-label small">Status</label>
+					<select th:field="*{status}" class="form-select form-select-sm">
+						<option value="PLANNED">Planned</option>
+						<option value="GROWING">Growing</option>
+						<option value="HARVESTED">Harvested</option>
+						<option value="FAILED">Failed</option>
+						<option value="CANCELLED">Cancelled</option>
+					</select>
+				</div>
+				<div class="col-md-2"><label class="form-label small">Expected Harvest</label><input type="date" th:field="*{expectedHarvestDate}" class="form-control form-control-sm"></div>
+				<div class="col-md-2"><label class="form-label small">Actual Harvest</label><input type="date" th:field="*{actualHarvestDate}" class="form-control form-control-sm"></div>
+				<div class="col-md-2"><label class="form-label small">Actual Yield</label><input type="number" step="0.01" th:field="*{actualYieldQuintals}" class="form-control form-control-sm"></div>
+				<div class="col-md-2"><label class="form-label small">Yield Unit</label><input type="text" th:field="*{yieldUnit}" class="form-control form-control-sm"></div>
+				<div class="col-md-2 d-flex align-items-end"><button type="submit" class="btn btn-success btn-sm w-100">Update Cycle</button></div>
+			</form>
+		</div>
+
+		<div class="row g-4">
+			<!-- Add Activity -->
+			<div class="col-lg-5">
+				<div class="km-card p-4">
+					<h2 class="h5 fw-bold text-success mb-3"><i class="bi bi-plus-circle"></i> Log Crop Activity</h2>
+					<form th:action="@{/farmer/cycles/{id}/activities(id=${cycle.id})}" th:object="${activityRequest}" method="post" class="row g-2 km-loading-form">
+						<div class="col-12">
+							<label class="form-label small fw-semibold">Activity Type *</label>
+							<select th:field="*{activityType}" class="form-select" required>
+								<option value="LAND_PREPARATION">Land Preparation</option>
+								<option value="PLOUGHING">Ploughing</option>
+								<option value="SOWING">Sowing</option>
+								<option value="IRRIGATION">Irrigation</option>
+								<option value="FERTILIZER">Fertilizer Application</option>
+								<option value="PESTICIDE">Pesticide / Spraying</option>
+								<option value="WEEDING">Weed Management</option>
+								<option value="INSPECTION">Crop Inspection</option>
+								<option value="HARVESTING">Harvesting</option>
+								<option value="OTHER">Other Activity</option>
+							</select>
+						</div>
+						<div class="col-12"><input type="text" th:field="*{title}" class="form-control" placeholder="Title (e.g. First Urea Top Dressing)" required></div>
+						<div class="col-6"><label class="form-label small">Date *</label><input type="date" th:field="*{scheduledDate}" class="form-control" required></div>
+						<div class="col-6"><label class="form-label small">Cost (₹ Optional)</label><input type="number" step="1" min="0" th:field="*{cost}" class="form-control" placeholder="0"></div>
+						<div class="col-6"><input type="number" step="0.1" min="0" th:field="*{quantity}" class="form-control" placeholder="Qty (Optional)"></div>
+						<div class="col-6"><input type="text" th:field="*{quantityUnit}" class="form-control" placeholder="Unit (kg / L)"></div>
+						<div class="col-12"><textarea th:field="*{description}" rows="2" class="form-control" placeholder="Notes / details"></textarea></div>
+						<div class="col-12">
+							<div class="form-check">
+								<input class="form-check-input" type="checkbox" th:field="*{reminderEnabled}" id="remCheck">
+								<label class="form-check-label small" for="remCheck">Send reminder notification before date</label>
+							</div>
+						</div>
+						<div class="col-12"><button type="submit" class="btn btn-success w-100 btn-lg">Add Activity</button></div>
+					</form>
+				</div>
+			</div>
+
+			<!-- Chronological Activity Timeline -->
+			<div class="col-lg-7">
+				<div class="km-card p-4">
+					<h2 class="h5 fw-bold text-success mb-3"><i class="bi bi-clock-history"></i> Crop Activity Timeline</h2>
+					<div th:if="${#lists.isEmpty(cycle.activities)}" class="text-muted">No activities logged for this crop cycle yet.</div>
+					<div class="list-group list-group-flush" th:if="${!#lists.isEmpty(cycle.activities)}">
+						<div class="list-group-item px-0 bg-transparent" th:each="act : ${cycle.activities}">
+							<div class="d-flex justify-content-between align-items-start">
+								<div>
+									<span class="badge bg-light text-dark border me-1" th:text="${act.activityType}">TYPE</span>
+									<strong th:text="${act.title}">Title</strong>
+									<div class="small text-muted">
+										Date: <span th:text="${act.scheduledDate}"></span>
+										<span th:if="${act.quantity != null}" th:text="' • Qty: ' + ${act.quantity} + ' ' + ${act.quantityUnit}"></span>
+										<span th:if="${act.cost != null}" th:text="' • Cost: ₹' + ${act.cost}"></span>
+									</div>
+									<div class="small" th:if="${act.description != null}" th:text="${act.description}"></div>
+								</div>
+								<div class="d-flex gap-1 align-items-center">
+									<span class="badge" th:classappend="${act.status == 'COMPLETED'} ? 'bg-success' : 'bg-warning text-dark'"
+										  th:text="${act.status}">PENDING</span>
+									<form th:if="${act.status == 'PENDING'}" th:action="@{/farmer/activities/{id}/complete(id=${act.id})}" method="post">
+										<input type="hidden" name="cycleId" th:value="${cycle.id}">
+										<button type="submit" class="btn btn-outline-success btn-sm" title="Mark Completed">✓</button>
+									</form>
+									<form th:action="@{/farmer/activities/{id}/delete(id=${act.id})}" method="post"
+										  data-confirm="Remove this activity from timeline?">
+										<input type="hidden" name="cycleId" th:value="${cycle.id}">
+										<button type="submit" class="btn btn-outline-danger btn-sm" title="Delete">×</button>
+									</form>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+package com.krushimitra.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+public record SchemeDetailDto(
+		Long id,
+		String schemeCode,
+		String titleEn,
+		String titleKn,
+		String level,
+		String stateName,
+		String applicableDistricts,
+		String eligibleCrops,
+		BigDecimal minLandAcres,
+		BigDecimal maxLandAcres,
+		Boolean requiresLandOwnership,
+		Boolean requiresIrrigation,
+		String requiredFarmingActivities,
+		boolean requiresFruitsId,
+		boolean requiresBankAccount,
+		String category,
+		String department,
+		String summary,
+		String summaryKn,
+		String eligibility,
+		String eligibilityKn,
+		String benefitsEn,
+		String benefitsKn,
+		String requiredDocuments,
+		String requiredDocumentsKn,
+		String applicationProcess,
+		String applicationProcessKn,
+		String officialUrl,
+		String officialSourceName,
+		LocalDate announcementDate,
+		LocalDate deadlineDate,
+		LocalDate lastVerifiedDate,
+		String schemeStatus,
+		boolean eligibilityVerified,
+		boolean active,
+		SchemeEligibilityEvaluationDto evaluation,
+		SchemeApplicationDto application,
+		List<SchemeDocumentDto> documents,
+		boolean officialDirectSubmissionSupported,
+		String submissionChannelNotice
+) {
+}

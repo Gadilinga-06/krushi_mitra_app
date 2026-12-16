@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title th:text="#{farmer.schemes.assistant.title} + ' — ' + #{app.name}">Government Schemes — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/dashboard}">🌾 <span th:text="#{app.name}">Krushi Mitra</span></a>
+			<div class="d-flex gap-2 align-items-center">
+				<a th:href="@{/farmer/farms}" class="btn btn-outline-light btn-sm">My Farms</a>
+				<a th:href="@{/farmer/crops}" class="btn btn-outline-light btn-sm">My Crops</a>
+				<a th:href="@{/farmer/dashboard}" class="btn btn-light btn-sm text-success fw-semibold">Dashboard</a>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+			<span th:text="${successMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+		<div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+			<span th:text="${errorMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+
+		<!-- Header & Informational Disclaimer -->
+		<section class="km-card p-4 mb-4">
+			<h1 class="h4 fw-bold text-success mb-1">
+				<i class="bi bi-bank2"></i> <span th:text="#{farmer.schemes.assistant.title}">Government Schemes &amp; Eligibility Assistant</span>
+			</h1>
+			<p class="text-muted small mb-2" th:text="#{farmer.schemes.assistant.subtitle}">
+				Find Central and Karnataka schemes matching your farm, understand eligibility clearly, and track your application checklist.
+			</p>
+			<div class="alert alert-light border small mb-0">
+				<i class="bi bi-info-circle-fill text-warning"></i>
+				<span th:text="#{farmer.schemes.disclaimer}">
+					Eligibility results are informational guidance only — NOT official government verification or benefit approval.
+				</span>
+			</div>
+		</section>
+
+		<div class="row g-4">
+			<!-- Left Column: Farmer Eligibility Profile + Search Filters + Recommended Schemes -->
+			<div class="col-lg-8">
+				<!-- Eligibility Profile Readiness -->
+				<section id="eligibility-profile" class="km-card p-4 mb-4">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<h2 class="h5 fw-bold text-success mb-0">
+							<i class="bi bi-person-vcard"></i> <span th:text="#{farmer.schemes.profile.title}">My Eligibility Profile Readiness</span>
+						</h2>
+						<button class="btn btn-outline-success btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#profileFormWrap">
+							Edit Eligibility Details
+						</button>
+					</div>
+
+					<div th:if="${!#lists.isEmpty(profile.missingFieldsSummary)}" class="alert alert-warning py-2 small mb-3">
+						<strong>Add missing details for sharper eligibility checks:</strong>
+						<span th:text="${#strings.listJoin(profile.missingFieldsSummary, ', ')}">Missing fields</span>
+					</div>
+					<div th:if="${#lists.isEmpty(profile.missingFieldsSummary)}" class="alert alert-success py-2 small mb-3">
+						<i class="bi bi-check-circle-fill"></i> Eligibility profile is complete for Central and Karnataka screening.
+					</div>
+
+					<div class="collapse" id="profileFormWrap">
+						<form th:action="@{/farmer/schemes/profile}" th:object="${profileRequest}" method="post" class="row g-2 pt-2 border-top km-loading-form">
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">State *</label>
+								<select th:field="*{state}" class="form-select form-select-sm" required>
+									<option value="Karnataka">Karnataka</option>
+									<option value="Maharashtra">Maharashtra</option>
+									<option value="Andhra Pradesh">Andhra Pradesh</option>
+									<option value="Tamil Nadu">Tamil Nadu</option>
+									<option value="Telangana">Telangana</option>
+									<option value="Kerala">Kerala</option>
+									<option value="Other">Other Indian State</option>
+								</select>
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">District</label>
+								<input type="text" th:field="*{district}" class="form-control form-control-sm" placeholder="e.g. Mandya, Mysuru">
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">Village / Taluk</label>
+								<input type="text" th:field="*{village}" class="form-control form-control-sm" placeholder="Village">
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">Landholding Category</label>
+								<select th:field="*{landholdingCategory}" class="form-select form-select-sm">
+									<option value="">-- Not specified --</option>
+									<option value="MARGINAL">Marginal (&lt; 2.5 Acres)</option>
+									<option value="SMALL">Small (2.5–5 Acres)</option>
+									<option value="SEMI_MEDIUM">Semi-Medium (5–10 Acres)</option>
+									<option value="MEDIUM">Medium (10–25 Acres)</option>
+									<option value="LARGE">Large (&gt; 25 Acres)</option>
+									<option value="LANDLESS_TENANT">Landless / Tenant</option>
+								</select>
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">Farm Area (Acres)</label>
+								<input type="number" step="0.01" min="0" th:field="*{totalLandAcres}" class="form-control form-control-sm">
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">Land Ownership</label>
+								<select th:field="*{ownershipStatus}" class="form-select form-select-sm">
+									<option value="">-- Not specified --</option>
+									<option value="OWNER_CULTIVATOR">Owner Cultivator (RTC/Pahani)</option>
+									<option value="JOINT_OWNER">Joint Owner</option>
+									<option value="TENANT_FARMER">Tenant Farmer</option>
+									<option value="SHARECROPPER">Sharecropper</option>
+								</select>
+							</div>
+							<div class="col-md-6">
+								<label class="form-label small fw-semibold">Primary Farming Activity</label>
+								<select th:field="*{primaryFarmingActivity}" class="form-select form-select-sm">
+									<option value="">-- Not specified --</option>
+									<option value="CROP_FARMING">Crop Farming</option>
+									<option value="HORTICULTURE">Horticulture</option>
+									<option value="MIXED_LIVESTOCK">Mixed Crop + Livestock</option>
+									<option value="DAIRY">Dairy Farming</option>
+									<option value="FISHERIES">Fisheries</option>
+									<option value="SERICULTURE">Sericulture</option>
+								</select>
+							</div>
+							<div class="col-md-6">
+								<label class="form-label small fw-semibold">Main Crops Grown</label>
+								<input type="text" th:field="*{primaryCrops}" class="form-control form-control-sm" placeholder="e.g. Rice, Ragi, Sugarcane">
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">Irrigation Availability</label>
+								<select th:field="*{irrigationAvailable}" class="form-select form-select-sm">
+									<option value="">-- Not specified --</option>
+									<option value="true">Yes — Irrigated / Water Source Available</option>
+									<option value="false">No — Rainfed / Dryland Farm</option>
+								</select>
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">Social Category (Optional)</label>
+								<select th:field="*{socialCategory}" class="form-select form-select-sm">
+									<option value="">-- Optional --</option>
+									<option value="GENERAL">General</option>
+									<option value="OBC">OBC</option>
+									<option value="SC">SC</option>
+									<option value="ST">ST</option>
+									<option value="MINORITY">Minority</option>
+								</select>
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">Annual Income Range</label>
+								<select th:field="*{annualIncomeRange}" class="form-select form-select-sm">
+									<option value="">-- Optional --</option>
+									<option value="BELOW_2_LAKH">Below ₹2 Lakh</option>
+									<option value="2_TO_5_LAKH">₹2–5 Lakh</option>
+									<option value="ABOVE_5_LAKH">Above ₹5 Lakh</option>
+								</select>
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">Karnataka FRUITS ID Ready?</label>
+								<select th:field="*{hasFruitsId}" class="form-select form-select-sm">
+									<option value="">-- Not specified --</option>
+									<option value="true">Yes</option>
+									<option value="false">No / Not Registered Yet</option>
+								</select>
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">Aadhaar-Seeded Bank A/c?</label>
+								<select th:field="*{hasBankAccount}" class="form-select form-select-sm">
+									<option value="">-- Not specified --</option>
+									<option value="true">Yes</option>
+									<option value="false">No</option>
+								</select>
+							</div>
+							<div class="col-md-4">
+								<label class="form-label small fw-semibold">Aadhaar Available?</label>
+								<select th:field="*{hasAadhaar}" class="form-select form-select-sm">
+									<option value="">-- Not specified --</option>
+									<option value="true">Yes</option>
+									<option value="false">No</option>
+								</select>
+							</div>
+							<div class="col-12 mt-2">
+								<button type="submit" class="btn btn-success btn-sm fw-semibold">Save Profile &amp; Re-Evaluate Eligibility</button>
+							</div>
+						</form>
+					</div>
+				</section>
+
+				<!-- Search & Filters -->
+				<section class="km-card p-4 mb-4">
+					<form th:action="@{/farmer/schemes}" method="get" class="row g-2">
+						<div class="col-md-4">
+							<input type="text" name="q" th:value="${q}" class="form-control" placeholder="Search scheme, subsidy, loan...">
+						</div>
+						<div class="col-md-2">
+							<select name="state" class="form-select">
+								<option value="">All States</option>
+								<option value="CENTRAL" th:selected="${stateFilter == 'CENTRAL'}">Central Only</option>
+								<option value="Karnataka" th:selected="${stateFilter == 'Karnataka'}">Karnataka + Central</option>
+								<option value="Maharashtra" th:selected="${stateFilter == 'Maharashtra'}">Maharashtra</option>
+							</select>
+						</div>
+						<div class="col-md-3">
+							<select name="category" class="form-select">
+								<option value="">All Categories</option>
+								<option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}" th:selected="${categoryFilter == cat}"></option>
+							</select>
+						</div>
+						<div class="col-md-3">
+							<input type="text" name="crop" th:value="${cropFilter}" class="form-control" placeholder="Filter by crop (e.g. Ragi)">
+						</div>
+						<div class="col-md-6">
+							<input type="text" name="department" th:value="${departmentFilter}" class="form-control form-control-sm" placeholder="Filter by department (e.g. Raitha Mitra)">
+						</div>
+						<div class="col-md-6 d-flex gap-2">
+							<button type="submit" class="btn btn-success flex-grow-1 fw-semibold" th:text="#{farmer.schemes.search.cta}">Search Schemes</button>
+							<a th:href="@{/farmer/schemes}" class="btn btn-outline-secondary">Reset</a>
+						</div>
+					</form>
+				</section>
+
+				<!-- Schemes Catalogue List -->
+				<section class="mb-4">
+					<div th:if="${#lists.isEmpty(schemes)}" class="km-card p-4 text-muted">
+						No active government schemes match your selected filters. Try resetting filters.
+					</div>
+					<div th:each="sc : ${schemes}" class="km-card p-4 mb-3">
+						<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+							<div>
+								<h3 class="h5 fw-bold text-success mb-0">
+									<a th:href="@{/farmer/schemes/{id}(id=${sc.id})}" class="text-decoration-none text-success"
+									   th:text="${#locale.language == 'kn' and sc.titleKn != null} ? ${sc.titleKn} : ${sc.titleEn}">Scheme</a>
+								</h3>
+								<div th:if="${sc.titleKn != null}" class="small text-muted" th:text="${sc.titleEn}">English</div>
+							</div>
+							<div class="d-flex flex-wrap gap-1 align-items-center">
+								<span class="badge" th:if="${sc.evaluation != null}"
+									  th:classappend="${sc.evaluation.badgeClass}"
+									  th:text="${sc.evaluation.statusLabel}">Eligibility</span>
+								<span class="badge bg-light text-dark border" th:text="${sc.stateName ?: sc.level}">Scope</span>
+								<span th:if="${sc.trackedApplicationStatus != null}" class="badge bg-info text-dark"
+									  th:text="'Tracked: ' + ${sc.trackedApplicationStatus}">Tracked</span>
+							</div>
+						</div>
+
+						<div class="small text-muted mb-2">
+							<strong th:text="${sc.category}">Category</strong> &bull;
+							<span th:text="${sc.department}">Dept</span>
+						</div>
+
+						<p class="small mb-2" th:text="${#locale.language == 'kn' and sc.summaryKn != null} ? ${sc.summaryKn} : ${sc.summary}">Summary</p>
+
+						<div th:if="${sc.evaluation != null}" class="bg-light rounded p-2 mb-3 small">
+							<div th:if="${!#lists.isEmpty(sc.evaluation.matchedReasons)}" class="text-success">
+								<i class="bi bi-check-circle"></i>
+								<span th:text="${#strings.listJoin(sc.evaluation.matchedReasons, ' • ')}">Matches</span>
+							</div>
+							<div th:if="${!#lists.isEmpty(sc.evaluation.missingInformation)}" class="text-warning-emphasis mt-1">
+								<i class="bi bi-question-circle"></i> Missing info:
+								<span th:text="${#strings.listJoin(sc.evaluation.missingInformation, ', ')}">Missing</span>
+							</div>
+							<div th:if="${!#lists.isEmpty(sc.evaluation.mismatchReasons)}" class="text-danger mt-1">
+								<i class="bi bi-x-circle"></i>
+								<span th:text="${#strings.listJoin(sc.evaluation.mismatchReasons, ' • ')}">Mismatch</span>
+							</div>
+						</div>
+
+						<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+							<div class="text-muted">
+								Source: <strong th:text="${sc.officialSourceName}">Official</strong>
+								<span th:if="${sc.lastVerifiedDate != null}" th:text="' • Verified: ' + ${sc.lastVerifiedDate}"></span>
+							</div>
+							<div class="d-flex gap-2">
+								<a th:href="${sc.officialUrl}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
+									Official Portal ↗
+								</a>
+								<a th:href="@{/farmer/schemes/{id}(id=${sc.id})}" class="btn btn-success btn-sm fw-semibold">
+									Check Details &amp; Track →
+								</a>
+							</div>
+						</div>
+					</div>
+				</section>
+			</div>
+
+			<!-- Right Column: Application Tracker + Sensitive Private Document Vault -->
+			<div class="col-lg-4">
+				<section class="km-card p-4 mb-4">
+					<h2 class="h5 fw-bold text-success mb-3">
+						<i class="bi bi-list-check"></i> <span th:text="#{farmer.schemes.applications.title}">My Tracked Applications</span>
+					</h2>
+					<div th:if="${#lists.isEmpty(applications)}" class="text-muted small">
+						No tracked scheme applications yet. Open any scheme to track your application status and notes.
+					</div>
+					<div th:each="app : ${applications}" class="border rounded-3 p-3 mb-2 small">
+						<div class="d-flex justify-content-between align-items-start gap-2">
+							<a th:href="@{/farmer/schemes/{id}(id=${app.schemeId})}" class="fw-bold text-success text-decoration-none"
+							   th:text="${app.schemeTitleEn}">Scheme</a>
+							<span class="badge bg-primary" th:text="${app.status}">STATUS</span>
+						</div>
+						<div th:if="${app.referenceNumber != null}" class="text-muted mt-1" th:text="'Ref: ' + ${app.referenceNumber}">Ref</div>
+						<div th:if="${app.followUpDate != null}" class="text-muted" th:text="'Follow-up: ' + ${app.followUpDate}">Date</div>
+						<div class="text-muted mt-1" th:text="'Docs attached: ' + ${app.uploadedDocumentCount}">0</div>
+					</div>
+				</section>
+
+				<section id="documents-vault" class="km-card p-4">
+					<h2 class="h5 fw-bold text-success mb-2">
+						<i class="bi bi-file-earmark-lock2-fill"></i> <span th:text="#{farmer.schemes.documents.title}">Private Document Vault</span>
+					</h2>
+					<p class="small text-muted mb-3">
+						Documents are encrypted (AES-256-GCM) in private storage and accessible only to your signed-in account.
+					</p>
+
+					<form th:action="@{/farmer/schemes/documents}" method="post" enctype="multipart/form-data" class="row g-2 mb-3 km-loading-form">
+						<div class="col-12">
+							<select name="documentType" class="form-select form-select-sm" required>
+								<option value="AADHAAR">Aadhaar Document</option>
+								<option value="LAND_RECORD_RTC">Land Record (RTC / Pahani)</option>
+								<option value="BANK_PASSBOOK">Bank Passbook / Details</option>
+								<option value="FRUITS_ID">Karnataka FRUITS ID</option>
+								<option value="CASTE_CERTIFICATE">Caste Certificate</option>
+								<option value="INCOME_CERTIFICATE">Income Certificate</option>
+								<option value="CROP_DOCUMENT">Crop / Sowing Certificate</option>
+							</select>
+						</div>
+						<div class="col-12">
+							<input type="text" name="documentLabel" class="form-control form-control-sm" placeholder="Label (e.g. Mandya RTC Survey 42)">
+						</div>
+						<div class="col-12">
+							<input type="file" name="file" class="form-control form-control-sm" accept="application/pdf,image/jpeg,image/png" required>
+							<div class="small text-muted mt-1">PDF, JPEG, or PNG up to 5 MB.</div>
+						</div>
+						<div class="col-12">
+							<button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">
+								<i class="bi bi-shield-lock"></i> Encrypt &amp; Upload Privately
+							</button>
+						</div>
+					</form>
+
+					<div th:if="${#lists.isEmpty(documents)}" class="text-muted small">No supporting documents uploaded yet.</div>
+					<div th:each="doc : ${documents}" class="border rounded p-2 mb-2 small">
+						<div class="d-flex justify-content-between align-items-center">
+							<strong th:text="${doc.documentLabel}">Doc</strong>
+							<span class="badge bg-light text-dark border" th:text="${doc.documentType}">TYPE</span>
+						</div>
+						<div class="text-muted" th:text="${doc.originalFilename}">file.pdf</div>
+						<div class="d-flex gap-2 mt-2">
+							<a th:href="@{/farmer/schemes/documents/{id}/download(id=${doc.id})}" class="btn btn-outline-success btn-sm py-0 px-2">Download</a>
+							<form th:action="@{/farmer/schemes/documents/{id}/delete(id=${doc.id})}" method="post" class="d-inline" data-confirm="Permanently delete this sensitive document?">
+								<button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Delete</button>
+							</form>
+						</div>
+					</div>
+				</section>
+			</div>
+		</div>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

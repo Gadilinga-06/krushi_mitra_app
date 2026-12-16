@@ -1,0 +1,86 @@
+name: Krushi Mitra CI & Production Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      deploy_to_production:
+        description: "Deploy built JAR to Oracle Cloud VM (requires 'production' environment approval)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & Test (Java 25)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Run Maven test suite
+        run: ./mvnw -B verify
+
+      - name: Build production JAR
+        run: ./mvnw -B package -DskipTests
+
+      - name: Generate SHA-256 checksum
+        run: sha256sum target/krushi-mitra-*.jar > target/krushi-mitra.jar.sha256
+
+      - name: Upload production JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: krushi-mitra-prod-jar
+          path: |
+            target/krushi-mitra-*.jar
+            target/krushi-mitra.jar.sha256
+            !target/*.jar.original
+          retention-days: 14
+
+  deploy-production:
+    name: Deploy to Oracle Cloud ARM64 VM
+    needs: build-and-test
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_to_production == true
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - name: Download built JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: krushi-mitra-prod-jar
+          path: artifacts
+
+      - name: Verify JAR checksum
+        run: cd artifacts && sha256sum -c krushi-mitra.jar.sha256
+
+      - name: Upload JAR & deploy via SSH
+        env:
+          SSH_HOST: ${{ secrets.OCI_VM_HOST }}
+          SSH_USER: ${{ secrets.OCI_VM_USER }}
+          SSH_KEY: ${{ secrets.OCI_SSH_PRIVATE_KEY }}
+          SSH_PORT: ${{ secrets.OCI_SSH_PORT || '22' }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          echo "${SSH_KEY}" > ~/.ssh/oci_deploy_key
+          chmod 600 ~/.ssh/oci_deploy_key
+          ssh-keyscan -p "${SSH_PORT}" -H "${SSH_HOST}" >> ~/.ssh/known_hosts
+
+          JAR_FILE="$(ls artifacts/krushi-mitra-*.jar | head -n 1)"
+          scp -P "${SSH_PORT}" -i ~/.ssh/oci_deploy_key "${JAR_FILE}" "${SSH_USER}@${SSH_HOST}:/tmp/krushi-mitra-release.jar"
+          ssh -p "${SSH_PORT}" -i ~/.ssh/oci_deploy_key "${SSH_USER}@${SSH_HOST}" \
+            "sudo /opt/krushimitra/deploy/scripts/deploy.sh /tmp/krushi-mitra-release.jar && rm -f /tmp/krushi-mitra-release.jar"

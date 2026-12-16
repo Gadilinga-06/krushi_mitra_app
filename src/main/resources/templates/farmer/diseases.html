@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title th:text="#{farmer.disease.page.title} + ' — ' + #{app.name}">Crop Disease Check — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/dashboard}">🌾 <span th:text="#{app.name}">Krushi Mitra</span></a>
+			<div class="d-flex gap-2 align-items-center">
+				<a th:href="@{/farmer/crops}" class="btn btn-outline-light btn-sm">My Crops</a>
+				<a th:href="@{/farmer/farms}" class="btn btn-outline-light btn-sm">My Farms</a>
+				<a th:href="@{/farmer/dashboard}" class="btn btn-light btn-sm text-success fw-semibold">Dashboard</a>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+			<span th:text="${successMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+		<div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+			<span th:text="${errorMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+
+		<div class="row g-4">
+			<!-- Upload & Identify Form -->
+			<div class="col-lg-7">
+				<section class="km-card p-4 h-100">
+					<h1 class="h4 fw-bold text-success mb-2">
+						<i class="bi bi-camera-fill"></i> <span th:text="#{farmer.disease.page.title}">AI Crop Disease Identification</span>
+					</h1>
+					<p class="text-muted small mb-3" th:text="#{farmer.disease.subtitle}">
+						Take a clear leaf photo or choose from your gallery.
+					</p>
+
+					<!-- Live AI Provider Availability Banner -->
+					<div th:if="${aiSettings != null and aiSettings.identificationEnabled}" class="alert alert-info py-2 small mb-3">
+						<i class="bi bi-cpu-fill"></i>
+						<strong>Automated Visual Screening Active:</strong>
+						Uses <span th:text="${aiSettings.providerCode}">AI</span> with human advisor verification available.
+					</div>
+					<div th:if="${aiSettings == null or !aiSettings.identificationEnabled}" class="alert alert-warning py-2 small mb-3">
+						<i class="bi bi-person-check-fill"></i>
+						<strong>Advisor-First Mode:</strong>
+						Automated AI inference is currently disabled or unconfigured. Your uploaded leaf photo is saved privately and queued for an agriculture advisor without generating fake guesses.
+					</div>
+
+					<form th:action="@{/farmer/diseases/identify}" th:object="${diseaseUploadRequest}"
+						  method="post" enctype="multipart/form-data" id="diseaseUploadForm" class="km-loading-form">
+
+						<!-- Step 1: Crop -->
+						<div class="mb-3">
+							<label class="form-label fw-bold text-success" for="cropSelect" th:text="#{farmer.disease.step1}">1. Select Affected Crop</label>
+							<select th:field="*{cropId}" id="cropSelect" class="form-select form-select-lg" required>
+								<option value="">-- Choose Crop (e.g. Chilli, Rice, Tomato, Ragi) --</option>
+								<option th:each="c : ${crops}" th:value="${c.id}"
+										th:text="${c.nameEn} + (${c.nameKn != null} ? ' (' + ${c.nameKn} + ')' : '')">Crop</option>
+							</select>
+						</div>
+
+						<!-- Step 2: Camera / Gallery Image Upload -->
+						<div class="mb-3">
+							<label class="form-label fw-bold text-success" for="leafImageInput" th:text="#{farmer.disease.step2}">2. Take Photo or Upload Leaf Image</label>
+							<div class="p-3 border rounded-3 bg-light">
+								<input type="file" name="image" id="leafImageInput"
+									   class="form-control form-control-lg"
+									   accept="image/jpeg,image/png" capture="environment" required>
+								<div class="small text-muted mt-2">
+									<i class="bi bi-lightbulb text-warning"></i>
+									Accepted: JPEG or PNG up to 5 MB (min 128&times;128 px). Hold phone steady in natural daylight focusing on one affected leaf.
+								</div>
+								<div id="clientImageError" class="text-danger small fw-semibold mt-2 d-none"></div>
+								<div id="imagePreviewWrap" class="mt-3 d-none text-center">
+									<img id="imagePreviewImg" src="#" alt="Selected leaf preview"
+										 class="img-fluid rounded border shadow-sm" style="max-height: 240px;">
+								</div>
+							</div>
+						</div>
+
+						<!-- Step 3: Farm, Field & Symptoms -->
+						<div class="mb-3">
+							<div class="fw-bold text-success mb-2" th:text="#{farmer.disease.step3}">3. Farm, Field &amp; Symptoms (Optional)</div>
+							<div class="row g-2">
+								<div class="col-md-6">
+									<label class="form-label small fw-semibold" for="farmSelect">Farm</label>
+									<select th:field="*{farmId}" id="farmSelect" class="form-select">
+										<option value="">Optional: Select Farm</option>
+										<option th:each="f : ${farms}" th:value="${f.id}" th:text="${f.name}"></option>
+									</select>
+								</div>
+								<div class="col-md-6">
+									<label class="form-label small fw-semibold" for="fieldSelect">Field / Plot</label>
+									<select th:field="*{fieldId}" id="fieldSelect" class="form-select">
+										<option value="">Optional: Select Field</option>
+										<option th:each="fld : ${fields}" th:value="${fld.id}" th:text="${fld.label}"></option>
+									</select>
+								</div>
+								<div class="col-12 mt-2">
+									<label class="form-label small fw-semibold" for="symptomsNotes">Observed Symptoms</label>
+									<textarea th:field="*{symptomsNotes}" id="symptomsNotes" rows="2" class="form-control"
+											  placeholder="e.g., Brown spots spreading on lower leaves after rain, yellowing edges..."></textarea>
+								</div>
+								<div class="col-12 mt-2">
+									<div class="form-check">
+										<input class="form-check-input" type="checkbox" th:field="*{requestAdvisorReview}" id="reqAdvisorCheck">
+										<label class="form-check-label small fw-semibold" for="reqAdvisorCheck">
+											Also request verification from an Agriculture Advisor
+										</label>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<button type="submit" id="diseaseSubmitBtn" class="btn btn-success btn-lg w-100 fw-bold">
+							<i class="bi bi-search-heart"></i> <span th:text="#{farmer.disease.submit}">Check Crop Leaf Health</span>
+						</button>
+						<div id="uploadStatusBanner" class="small text-success fw-semibold mt-2 d-none">
+							<span class="spinner-border spinner-border-sm me-1"></span>
+							Uploading leaf photo securely and running crop health check...
+						</div>
+					</form>
+
+					<div class="alert alert-light border mt-3 mb-0 small text-muted">
+						<i class="bi bi-shield-exclamation text-warning"></i>
+						<span th:text="#{farmer.disease.disclaimer}">
+							Automated visual checks are advisory only. Consult an agriculture advisor before spraying.
+						</span>
+					</div>
+				</section>
+			</div>
+
+			<!-- History & Verified Reference Catalogue -->
+			<div class="col-lg-5">
+				<section class="km-card p-4 mb-4">
+					<h2 class="h5 fw-bold text-success mb-3">
+						<i class="bi bi-clock-history"></i> <span th:text="#{farmer.disease.history}">My Past Disease Checks</span>
+					</h2>
+					<div th:if="${#lists.isEmpty(history)}" class="text-muted small">
+						No leaf disease uploads yet. Your past checks and advisor guidance will appear here.
+					</div>
+					<div th:each="item : ${history}" class="border rounded-3 p-3 mb-2">
+						<div class="d-flex justify-content-between align-items-start gap-2">
+							<div>
+								<a th:href="@{/farmer/diseases/{id}(id=${item.id})}" class="fw-bold text-success text-decoration-none"
+								   th:text="${item.cropName} + ' — ' + ${item.predictedCondition}">Condition</a>
+								<div th:if="${item.predictedConditionKn != null}" class="small text-muted" th:text="${item.predictedConditionKn}">Kannada</div>
+							</div>
+							<span class="badge"
+								  th:classappend="${item.status == 'REVIEWED'} ? 'bg-success' : (${item.status == 'ANALYZED'} ? 'bg-primary' : (${item.status == 'INCONCLUSIVE'} ? 'bg-warning text-dark' : 'bg-secondary'))"
+								  th:text="${item.status}">STATUS</span>
+						</div>
+						<div class="small text-muted mt-1" th:if="${item.confidenceScore != null}">
+							AI Confidence: <strong th:text="${#numbers.formatDecimal(item.confidenceScore * 100, 1, 0)} + '%'">0%</strong>
+						</div>
+						<div class="small text-warning fw-semibold mt-1" th:if="${item.additionalPhotoRequested}">
+							<i class="bi bi-camera"></i> Advisor requested an additional clear photo
+						</div>
+						<div class="mt-2">
+							<a th:href="@{/farmer/diseases/{id}(id=${item.id})}" class="btn btn-outline-success btn-sm">View Result &amp; Guidance →</a>
+						</div>
+					</div>
+				</section>
+
+				<section class="km-card p-4">
+					<h2 class="h6 fw-bold text-success mb-2"><i class="bi bi-book-half"></i> Verified Disease Reference Guide</h2>
+					<div th:if="${#lists.isEmpty(catalogue)}" class="text-muted small">No reference entries configured.</div>
+					<div th:each="cat : ${catalogue}" class="border-bottom pb-2 mb-2 small">
+						<div class="fw-bold">
+							<span th:text="${cat.nameEn}">Disease</span>
+							<span th:if="${cat.nameKn != null}" class="text-muted" th:text="' (' + ${cat.nameKn} + ')'"></span>
+						</div>
+						<div class="text-muted" th:text="${cat.symptoms}">Symptoms</div>
+					</div>
+				</section>
+			</div>
+		</div>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+	<script>
+		(function () {
+			const input = document.getElementById('leafImageInput');
+			const previewWrap = document.getElementById('imagePreviewWrap');
+			const previewImg = document.getElementById('imagePreviewImg');
+			const errorBox = document.getElementById('clientImageError');
+			const form = document.getElementById('diseaseUploadForm');
+			const statusBanner = document.getElementById('uploadStatusBanner');
+			const submitBtn = document.getElementById('diseaseSubmitBtn');
+
+			if (input) {
+				input.addEventListener('change', function () {
+					errorBox.classList.add('d-none');
+					errorBox.textContent = '';
+					const file = input.files && input.files[0];
+					if (!file) {
+						previewWrap.classList.add('d-none');
+						return;
+					}
+					if (!['image/jpeg', 'image/png'].includes(file.type)) {
+						errorBox.textContent = 'Please select a valid JPEG or PNG leaf photo.';
+						errorBox.classList.remove('d-none');
+						input.value = '';
+						previewWrap.classList.add('d-none');
+						return;
+					}
+					if (file.size > 5 * 1024 * 1024) {
+						errorBox.textContent = 'Photo exceeds the 5 MB limit. Please crop or capture a smaller photo.';
+						errorBox.classList.remove('d-none');
+						input.value = '';
+						previewWrap.classList.add('d-none');
+						return;
+					}
+					const reader = new FileReader();
+					reader.onload = function (e) {
+						previewImg.src = e.target.result;
+						previewWrap.classList.remove('d-none');
+					};
+					reader.readAsDataURL(file);
+				});
+			}
+
+			if (form) {
+				form.addEventListener('submit', function () {
+					statusBanner.classList.remove('d-none');
+					submitBtn.disabled = true;
+				});
+			}
+		})();
+	</script>
+</body>
+</html>

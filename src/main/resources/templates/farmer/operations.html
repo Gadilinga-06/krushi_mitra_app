@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Farm Operations — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/dashboard}">🌾 <span th:text="#{app.name}">Krushi Mitra</span></a>
+			<div class="d-flex gap-2">
+				<a th:href="@{/farmer/farms}" class="btn btn-outline-light btn-sm">Farms</a>
+				<a th:href="@{/farmer/finance}" class="btn btn-outline-light btn-sm">Finance</a>
+				<a th:href="@{/farmer/dashboard}" class="btn btn-light btn-sm text-success fw-semibold">Dashboard</a>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+			<div>
+				<h1 class="h3 fw-bold text-success mb-1">
+					<i class="bi bi-tools"></i> Farm Operations: Labour, Inventory &amp; Equipment
+				</h1>
+				<p class="text-muted small mb-0">
+					Track daily worker wages, seed/fertilizer stock alerts, and machinery maintenance schedules.
+				</p>
+			</div>
+		</div>
+
+		<div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+			<span th:text="${successMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+		<div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+			<span th:text="${errorMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+
+		<!-- KPI Strip -->
+		<div class="row g-3 mb-4">
+			<div class="col-6 col-md-3">
+				<div class="km-card p-3 h-100">
+					<div class="small text-muted">Pending Wages</div>
+					<div class="fs-4 fw-bold text-warning">₹<span th:text="${ops.pendingWagesTotal}">0</span></div>
+				</div>
+			</div>
+			<div class="col-6 col-md-3">
+				<div class="km-card p-3 h-100">
+					<div class="small text-muted">Paid Wages</div>
+					<div class="fs-4 fw-bold text-success">₹<span th:text="${ops.paidWagesTotal}">0</span></div>
+				</div>
+			</div>
+			<div class="col-6 col-md-3">
+				<div class="km-card p-3 h-100">
+					<div class="small text-muted">Low-Stock Inputs</div>
+					<div class="fs-4 fw-bold" th:classappend="${ops.lowStockCount > 0} ? 'text-danger' : 'text-success'"
+						 th:text="${ops.lowStockCount}">0</div>
+				</div>
+			</div>
+			<div class="col-6 col-md-3">
+				<div class="km-card p-3 h-100">
+					<div class="small text-muted">Maintenance Due</div>
+					<div class="fs-4 fw-bold" th:classappend="${ops.maintenanceDueCount > 0} ? 'text-danger' : 'text-success'"
+						 th:text="${ops.maintenanceDueCount}">0</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- 1. Labour Wages -->
+		<section class="km-card p-4 mb-4">
+			<div class="d-flex justify-content-between align-items-center mb-3">
+				<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-people-fill"></i> Worker &amp; Labour Ledger</h2>
+				<button class="btn btn-success btn-sm" data-bs-toggle="collapse" data-bs-target="#addLabourCollapse">+ Add Labour</button>
+			</div>
+			<div class="collapse mb-3" id="addLabourCollapse">
+				<form th:action="@{/farmer/operations/labour}" th:object="${labourRequest}" method="post" class="row g-2 p-3 bg-light rounded-3">
+					<div class="col-md-3">
+						<input type="text" th:field="*{workerName}" class="form-control form-control-sm" placeholder="Worker Name *" required>
+					</div>
+					<div class="col-md-2">
+						<input type="tel" th:field="*{workerPhone}" class="form-control form-control-sm" placeholder="Phone">
+					</div>
+					<div class="col-md-3">
+						<input type="text" th:field="*{workType}" class="form-control form-control-sm" placeholder="Work (Weeding/Harvest) *" required>
+					</div>
+					<div class="col-md-2">
+						<input type="date" th:field="*{workDate}" class="form-control form-control-sm" required>
+					</div>
+					<div class="col-md-2">
+						<select th:field="*{farmId}" class="form-select form-select-sm">
+							<option value="">All Farms</option>
+							<option th:each="f : ${farms}" th:value="${f.id}" th:text="${f.name}">Farm</option>
+						</select>
+					</div>
+					<div class="col-md-2">
+						<input type="number" step="0.5" min="0.5" th:field="*{hoursWorked}" class="form-control form-control-sm" placeholder="Hours (8)">
+					</div>
+					<div class="col-md-2">
+						<input type="number" step="1" min="1" th:field="*{wageAmount}" class="form-control form-control-sm" placeholder="Wage ₹ *" required>
+					</div>
+					<div class="col-md-2">
+						<select th:field="*{paymentStatus}" class="form-select form-select-sm">
+							<option value="PENDING">PENDING</option>
+							<option value="PAID">PAID</option>
+						</select>
+					</div>
+					<div class="col-md-4">
+						<input type="text" th:field="*{notes}" class="form-control form-control-sm" placeholder="Notes">
+					</div>
+					<div class="col-md-2">
+						<button type="submit" class="btn btn-success btn-sm w-100">Save</button>
+					</div>
+				</form>
+			</div>
+
+			<div th:if="${#lists.isEmpty(ops.labourRecords)}" class="text-muted small">No labour entries recorded yet.</div>
+			<div class="table-responsive" th:if="${!#lists.isEmpty(ops.labourRecords)}">
+				<table class="table table-sm align-middle mb-0">
+					<thead>
+						<tr class="small text-muted">
+							<th>Date</th><th>Worker</th><th>Task</th><th>Farm</th><th>Hours</th><th class="text-end">Wage</th><th>Status</th><th></th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr th:each="l : ${ops.labourRecords}">
+							<td class="small" th:text="${l.workDate}">2026-12-05</td>
+							<td class="fw-semibold" th:text="${l.workerName}">Worker</td>
+							<td class="small" th:text="${l.workType}">Weeding</td>
+							<td class="small text-muted" th:text="${l.farmName}">All Farms</td>
+							<td class="small" th:text="${l.hoursWorked}">8</td>
+							<td class="text-end fw-bold">₹<span th:text="${l.wageAmount}">500</span></td>
+							<td>
+								<span class="badge" th:classappend="${l.paymentStatus == 'PAID'} ? 'bg-success' : 'bg-warning text-dark'"
+									  th:text="${l.paymentStatus}">PENDING</span>
+							</td>
+							<td class="text-end">
+								<form th:if="${l.paymentStatus != 'PAID'}" th:action="@{/farmer/operations/labour/{id}/pay(id=${l.id})}" method="post" class="d-inline">
+									<button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Mark Paid</button>
+								</form>
+								<form th:action="@{/farmer/operations/labour/{id}/delete(id=${l.id})}" method="post" class="d-inline">
+									<button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">×</button>
+								</form>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<!-- 2. Input Inventory -->
+		<section class="km-card p-4 mb-4">
+			<div class="d-flex justify-content-between align-items-center mb-3">
+				<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-box-seam-fill"></i> Input Inventory (Seeds, Fertilizers, Pesticides)</h2>
+				<button class="btn btn-success btn-sm" data-bs-toggle="collapse" data-bs-target="#addInventoryCollapse">+ Add Stock</button>
+			</div>
+			<div class="collapse mb-3" id="addInventoryCollapse">
+				<form th:action="@{/farmer/operations/inventory}" th:object="${inventoryRequest}" method="post" class="row g-2 p-3 bg-light rounded-3">
+					<div class="col-md-3">
+						<input type="text" th:field="*{itemName}" class="form-control form-control-sm" placeholder="Item (e.g. Byadgi Chilli Seeds) *" required>
+					</div>
+					<div class="col-md-2">
+						<select th:field="*{category}" class="form-select form-select-sm">
+							<option value="SEEDS">SEEDS</option>
+							<option value="FERTILIZER">FERTILIZER</option>
+							<option value="PESTICIDE">PESTICIDE</option>
+							<option value="BIO_INPUT">BIO_INPUT</option>
+							<option value="OTHER">OTHER</option>
+						</select>
+					</div>
+					<div class="col-md-2">
+						<input type="number" step="0.1" min="0" th:field="*{quantity}" class="form-control form-control-sm" placeholder="Qty *" required>
+					</div>
+					<div class="col-md-1">
+						<input type="text" th:field="*{unit}" class="form-control form-control-sm" placeholder="Unit *" required>
+					</div>
+					<div class="col-md-2">
+						<input type="number" step="0.1" min="0" th:field="*{reorderThreshold}" class="form-control form-control-sm" placeholder="Min Alert">
+					</div>
+					<div class="col-md-2">
+						<select th:field="*{farmId}" class="form-select form-select-sm">
+							<option value="">All Farms</option>
+							<option th:each="f : ${farms}" th:value="${f.id}" th:text="${f.name}">Farm</option>
+						</select>
+					</div>
+					<div class="col-md-3">
+						<input type="number" step="0.5" min="0" th:field="*{unitCost}" class="form-control form-control-sm" placeholder="Unit Cost ₹">
+					</div>
+					<div class="col-md-3">
+						<input type="date" th:field="*{expiryDate}" class="form-control form-control-sm" title="Expiry Date">
+					</div>
+					<div class="col-md-2">
+						<button type="submit" class="btn btn-success btn-sm w-100">Add Item</button>
+					</div>
+				</form>
+			</div>
+
+			<div th:if="${#lists.isEmpty(ops.inventoryItems)}" class="text-muted small">No inventory items recorded yet.</div>
+			<div class="table-responsive" th:if="${!#lists.isEmpty(ops.inventoryItems)}">
+				<table class="table table-sm align-middle mb-0">
+					<thead>
+						<tr class="small text-muted">
+							<th>Item</th><th>Category</th><th>Stock</th><th>Status</th><th>Adjust</th><th></th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr th:each="i : ${ops.inventoryItems}">
+							<td class="fw-semibold" th:text="${i.itemName}">Seeds</td>
+							<td><span class="badge bg-light text-dark border" th:text="${i.category}">SEEDS</span></td>
+							<td class="fw-bold" th:text="${i.quantity + ' ' + i.unit}">10 Kg</td>
+							<td>
+								<span th:if="${i.lowStock}" class="badge bg-danger">Low Stock</span>
+								<span th:if="${i.expiringSoon}" class="badge bg-warning text-dark">Expiring Soon</span>
+								<span th:if="${!i.lowStock and !i.expiringSoon}" class="badge bg-success">OK</span>
+							</td>
+							<td>
+								<form th:action="@{/farmer/operations/inventory/{id}/adjust(id=${i.id})}" method="post" class="d-inline-flex gap-1">
+									<input type="number" step="0.5" name="delta" class="form-control form-control-sm" style="width: 80px;" placeholder="+/-" required>
+									<button type="submit" class="btn btn-outline-success btn-sm py-0">Apply</button>
+								</form>
+							</td>
+							<td class="text-end">
+								<form th:action="@{/farmer/operations/inventory/{id}/delete(id=${i.id})}" method="post" class="d-inline">
+									<button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">×</button>
+								</form>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<!-- 3. Equipment & Machinery -->
+		<section class="km-card p-4">
+			<div class="d-flex justify-content-between align-items-center mb-3">
+				<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-gear-wide-connected"></i> Machinery &amp; Equipment</h2>
+				<button class="btn btn-success btn-sm" data-bs-toggle="collapse" data-bs-target="#addEquipmentCollapse">+ Add Equipment</button>
+			</div>
+			<div class="collapse mb-3" id="addEquipmentCollapse">
+				<form th:action="@{/farmer/operations/equipment}" th:object="${equipmentRequest}" method="post" class="row g-2 p-3 bg-light rounded-3">
+					<div class="col-md-3">
+						<input type="text" th:field="*{name}" class="form-control form-control-sm" placeholder="Equipment Name *" required>
+					</div>
+					<div class="col-md-2">
+						<select th:field="*{equipmentType}" class="form-select form-select-sm">
+							<option value="TRACTOR">TRACTOR</option>
+							<option value="PUMP_SET">PUMP_SET</option>
+							<option value="SPRAYER">SPRAYER</option>
+							<option value="TILLER">TILLER</option>
+							<option value="HARVESTER">HARVESTER</option>
+							<option value="OTHER">OTHER</option>
+						</select>
+					</div>
+					<div class="col-md-2">
+						<select th:field="*{conditionStatus}" class="form-select form-select-sm">
+							<option value="EXCELLENT">EXCELLENT</option>
+							<option value="GOOD">GOOD</option>
+							<option value="FAIR">FAIR</option>
+							<option value="NEEDS_REPAIR">NEEDS_REPAIR</option>
+						</select>
+					</div>
+					<div class="col-md-2">
+						<input type="date" th:field="*{nextMaintenanceDate}" class="form-control form-control-sm" title="Next Service Date">
+					</div>
+					<div class="col-md-3">
+						<select th:field="*{farmId}" class="form-select form-select-sm">
+							<option value="">All Farms</option>
+							<option th:each="f : ${farms}" th:value="${f.id}" th:text="${f.name}">Farm</option>
+						</select>
+					</div>
+					<div class="col-md-9">
+						<input type="text" th:field="*{maintenanceNotes}" class="form-control form-control-sm" placeholder="Maintenance notes">
+					</div>
+					<div class="col-md-3">
+						<button type="submit" class="btn btn-success btn-sm w-100">Add Equipment</button>
+					</div>
+				</form>
+			</div>
+
+			<div th:if="${#lists.isEmpty(ops.equipmentItems)}" class="text-muted small">No equipment registered yet.</div>
+			<div class="table-responsive" th:if="${!#lists.isEmpty(ops.equipmentItems)}">
+				<table class="table table-sm align-middle mb-0">
+					<thead>
+						<tr class="small text-muted">
+							<th>Equipment</th><th>Type</th><th>Condition</th><th>Next Service</th><th>Action</th><th></th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr th:each="e : ${ops.equipmentItems}">
+							<td class="fw-semibold" th:text="${e.name}">Sprayer</td>
+							<td class="small" th:text="${e.equipmentType}">SPRAYER</td>
+							<td>
+								<span class="badge" th:classappend="${e.maintenanceDue} ? 'bg-danger' : 'bg-success'"
+									  th:text="${e.conditionStatus}">GOOD</span>
+							</td>
+							<td class="small" th:text="${e.nextMaintenanceDate != null ? e.nextMaintenanceDate : 'Not set'}">--</td>
+							<td>
+								<form th:action="@{/farmer/operations/equipment/{id}/maintain(id=${e.id})}" method="post" class="d-inline">
+									<button type="submit" class="btn btn-outline-success btn-sm py-0 px-2">Log Serviced Today</button>
+								</form>
+							</td>
+							<td class="text-end">
+								<form th:action="@{/farmer/operations/equipment/{id}/delete(id=${e.id})}" method="post" class="d-inline">
+									<button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">×</button>
+								</form>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+	</main>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

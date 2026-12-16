@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Advisor Dashboard — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container-fluid px-3">
+			<div class="d-flex align-items-center gap-2">
+				<button class="btn btn-outline-light btn-sm d-lg-none" id="sidebarToggle" type="button">
+					<i class="bi bi-list"></i>
+				</button>
+				<a class="navbar-brand fw-bold mb-0" href="/advisor/dashboard">🌾 Krushi Mitra Advisor</a>
+			</div>
+			<div class="d-flex align-items-center gap-2">
+				<button type="button" id="themeToggle" class="btn btn-outline-light btn-sm" title="Toggle Theme">
+					<i class="bi bi-moon-stars"></i>
+				</button>
+				<span class="text-white small d-none d-sm-inline" th:text="${advisorName}">Advisor</span>
+				<form th:action="@{/auth/logout}" method="post" class="d-inline">
+					<button type="submit" class="btn btn-light btn-sm text-success fw-semibold">Sign Out</button>
+				</form>
+			</div>
+		</div>
+	</nav>
+
+	<div class="km-shell">
+		<aside class="km-sidebar" id="kmSidebar">
+			<div class="small text-uppercase text-muted fw-semibold mb-2 px-2">Advisory Workspace</div>
+			<nav class="nav flex-column">
+				<a class="nav-link active" href="#profile-section"><i class="bi bi-person-check"></i> Overview &amp; Availability</a>
+				<a class="nav-link" href="#queries-section"><i class="bi bi-chat-left-text"></i> Farmer Queries</a>
+				<a class="nav-link" href="#disease-section"><i class="bi bi-bug"></i> Disease Guidance</a>
+				<a class="nav-link" href="#articles-section"><i class="bi bi-journal-richtext"></i> Publish Articles</a>
+				<a class="nav-link" href="#farmers-section"><i class="bi bi-people"></i> Assigned Farmers</a>
+				<a class="nav-link" th:href="@{/advisor/profile}"><i class="bi bi-person-badge"></i> My Profile &amp; Password</a>
+			</nav>
+		</aside>
+
+		<main class="km-main">
+			<div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+				<span th:text="${successMessage}"></span>
+				<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+			</div>
+			<div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+				<span th:text="${errorMessage}"></span>
+				<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+			</div>
+
+			<!-- Profile, Stats & Availability -->
+			<section id="profile-section" class="mb-4">
+				<div class="km-card p-4 mb-4">
+					<div class="row align-items-center g-3">
+						<div class="col-md-6">
+							<h1 class="h4 fw-bold text-success mb-1" th:text="${advisorName}">Advisor</h1>
+							<div class="small text-muted">
+								<span th:text="${email}">email</span> &bull; Tenant ID: <span th:text="${tenantId}">1</span>
+							</div>
+						</div>
+						<div class="col-md-6">
+							<form th:action="@{/advisor/availability}" th:object="${availabilityRequest}" method="post"
+								  class="d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
+								<div class="form-check form-switch">
+									<input class="form-check-input" type="checkbox" id="availSwitch" th:field="*{availableForConsultation}">
+									<label class="form-check-label small fw-semibold" for="availSwitch">Available for Consultations</label>
+								</div>
+								<input type="text" th:field="*{availabilityNote}" class="form-control form-control-sm"
+									   placeholder="Hours / note" style="width: 190px;">
+								<button type="submit" class="btn btn-success btn-sm">Update</button>
+							</form>
+						</div>
+					</div>
+				</div>
+
+				<div class="row g-3">
+					<div class="col-6 col-md-3">
+						<div class="km-stat-card p-3">
+							<div class="small text-muted">Total Queries</div>
+							<div class="h3 fw-bold text-success mb-0" th:text="${stats.totalQueries}">0</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-3">
+						<div class="km-stat-card p-3">
+							<div class="small text-muted">Pending Queries</div>
+							<div class="h3 fw-bold text-warning mb-0" th:text="${stats.pendingQueries}">0</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-3">
+						<div class="km-stat-card p-3">
+							<div class="small text-muted">Resolved</div>
+							<div class="h3 fw-bold text-success mb-0" th:text="${stats.resolvedQueries}">0</div>
+						</div>
+					</div>
+					<div class="col-6 col-md-3">
+						<div class="km-stat-card p-3">
+							<div class="small text-muted">Assigned Farmers</div>
+							<div class="h3 fw-bold text-primary mb-0" th:text="${stats.assignedFarmersCount}">0</div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- Farmer Queries & Replies -->
+			<section id="queries-section" class="km-card p-4 mb-4">
+				<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+					<h2 class="h5 fw-bold mb-0"><i class="bi bi-chat-left-text text-success"></i> Farmer Consultation Queries</h2>
+					<form method="get" th:action="@{/advisor/dashboard}" class="d-flex gap-2">
+						<input type="text" name="search" th:value="${search}" class="form-control form-control-sm" placeholder="Search subject/farmer">
+						<select name="status" class="form-select form-select-sm" style="width: 140px;">
+							<option value="" th:selected="${statusFilter == ''}">All</option>
+							<option value="OPEN" th:selected="${statusFilter == 'OPEN'}">Open</option>
+							<option value="RESOLVED" th:selected="${statusFilter == 'RESOLVED'}">Resolved</option>
+						</select>
+						<button type="submit" class="btn btn-success btn-sm">Filter</button>
+					</form>
+				</div>
+
+				<div th:if="${queriesPage.empty}" class="text-muted">No farmer queries found.</div>
+				<div th:each="q : ${queriesPage.content}" class="border rounded-3 p-3 mb-3">
+					<div class="d-flex justify-content-between align-items-start mb-1">
+						<div>
+							<strong th:text="${q.subject}">Subject</strong>
+							<span class="small text-muted"> — by <span th:text="${q.farmerName}">Farmer</span> (<span th:text="${q.cropName}">Crop</span>)</span>
+						</div>
+						<span class="badge" th:classappend="${q.status == 'RESOLVED'} ? 'bg-success' : 'bg-warning text-dark'" th:text="${q.status}">OPEN</span>
+					</div>
+					<p class="small mb-2" th:text="${q.question}">Question</p>
+					<div th:if="${q.response != null}" class="p-2 bg-light rounded small text-success mb-2">
+						<strong>Your Reply:</strong> <span th:text="${q.response}"></span>
+					</div>
+					<form th:action="@{/advisor/queries/{id}/reply(id=${q.id})}" method="post" class="d-flex gap-2 km-loading-form">
+						<input type="text" name="response" class="form-control form-control-sm" placeholder="Write expert advice..." required>
+						<button type="submit" class="btn btn-success btn-sm">Send Reply</button>
+					</form>
+				</div>
+			</section>
+
+			<!-- Disease Guidance -->
+			<section id="disease-section" class="km-card p-4 mb-4">
+				<h2 class="h5 fw-bold mb-3"><i class="bi bi-bug text-success"></i> Crop Disease Records Review</h2>
+				<div th:if="${diseasePage.empty}" class="text-muted small">No crop disease uploads awaiting review yet.</div>
+				<div th:each="dr : ${diseasePage.content}" class="border rounded-3 p-3 mb-3">
+					<div class="row g-3 align-items-start">
+						<div class="col-md-3" th:if="${dr.imageAvailable}">
+							<a th:href="@{/advisor/disease-images/{id}(id=${dr.id})}" target="_blank" title="Open full uploaded crop photo">
+								<img th:src="@{/advisor/disease-images/{id}(id=${dr.id})}"
+									 alt="Uploaded crop leaf photo"
+									 class="img-fluid rounded border"
+									 style="max-height: 140px; width: 100%; object-fit: cover;">
+							</a>
+							<div class="small text-muted mt-1">Click image to inspect full size</div>
+						</div>
+						<div th:class="${dr.imageAvailable} ? 'col-md-9' : 'col-12'">
+							<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+								<strong th:text="${dr.farmerName} + ' — ' + ${dr.cropName} + ' (' + ${dr.predictedCondition} + ')'">Record</strong>
+								<div class="d-flex gap-1 align-items-center">
+									<span th:if="${dr.advisorReviewRequested}" class="badge bg-warning text-dark">Farmer Requested Review</span>
+									<span th:if="${dr.confidenceScore != null}" class="badge bg-info text-dark"
+										  th:text="'AI ' + ${#numbers.formatDecimal(dr.confidenceScore * 100, 1, 0)} + '% (' + ${dr.aiProvider} + ')'">AI</span>
+									<span class="badge bg-secondary" th:text="${dr.status}">ANALYZED</span>
+								</div>
+							</div>
+							<div class="small text-muted mb-2" th:text="${dr.symptomsNotes ?: 'No symptoms description entered.'}">Symptoms</div>
+							<div th:if="${dr.advisorNotes != null}" class="small alert alert-success py-1 px-2 mb-2">
+								<strong>Saved Notes:</strong> <span th:text="${dr.advisorNotes}"></span>
+								<div th:if="${dr.finalGuidance != null}">
+									<strong>Final Guidance:</strong> <span th:text="${dr.finalGuidance}"></span>
+								</div>
+							</div>
+							<form th:action="@{/advisor/diseases/{id}/guidance(id=${dr.id})}" method="post" class="row g-2 km-loading-form">
+								<div class="col-md-6">
+									<input type="text" name="advisorNotes" class="form-control form-control-sm"
+										   th:value="${dr.advisorNotes}"
+										   placeholder="Confirm/correct diagnosis &amp; advisor notes..." required>
+								</div>
+								<div class="col-md-6">
+									<input type="text" name="finalGuidance" class="form-control form-control-sm"
+										   th:value="${dr.finalGuidance}"
+										   placeholder="Final preventive &amp; crop management guidance (optional)">
+								</div>
+								<div class="col-md-8 d-flex align-items-center">
+									<div class="form-check small">
+										<input class="form-check-input" type="checkbox" name="requestAdditionalPhoto" value="true"
+											   th:id="'reqPhoto-' + ${dr.id}" th:checked="${dr.additionalPhotoRequested}">
+										<label class="form-check-label" th:for="'reqPhoto-' + ${dr.id}">
+											Request clearer / additional leaf photo from farmer
+										</label>
+									</div>
+								</div>
+								<div class="col-md-4 text-md-end">
+									<button type="submit" class="btn btn-outline-success btn-sm">Save Guidance &amp; Notify Farmer</button>
+								</div>
+							</form>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- Publish Articles & Assigned Farmers -->
+			<div class="row g-4">
+				<section id="articles-section" class="col-lg-7">
+					<div class="km-card p-4 h-100">
+						<h2 class="h5 fw-bold mb-3"><i class="bi bi-journal-richtext text-success"></i> Publish Agricultural Article</h2>
+						<form th:action="@{/advisor/articles}" th:object="${articleRequest}" method="post" class="row g-2 mb-4 km-loading-form">
+							<div class="col-8"><input type="text" th:field="*{title}" class="form-control form-control-sm" placeholder="Article Title" required></div>
+							<div class="col-4">
+								<select th:field="*{languageCode}" class="form-select form-select-sm">
+									<option value="kn">Kannada</option>
+									<option value="en">English</option>
+									<option value="hi">Hindi</option>
+								</select>
+							</div>
+							<div class="col-6"><input type="text" th:field="*{category}" class="form-control form-control-sm" placeholder="Category (Soil / Pest)" required></div>
+							<div class="col-6"><input type="text" th:field="*{summary}" class="form-control form-control-sm" placeholder="Short summary"></div>
+							<div class="col-12"><textarea th:field="*{content}" rows="3" class="form-control form-control-sm" placeholder="Write practical farmer guidance..." required></textarea></div>
+							<div class="col-12"><button type="submit" class="btn btn-success btn-sm">Publish Article</button></div>
+						</form>
+
+						<h3 class="h6 fw-bold">My Published Articles</h3>
+						<div th:if="${articlesPage.empty}" class="text-muted small">No articles published yet.</div>
+						<div th:each="art : ${articlesPage.content}" class="border-bottom py-2 small">
+							<strong th:text="${art.title}">Title</strong>
+							<span class="badge bg-light text-dark border ms-1" th:text="${art.languageCode}">kn</span>
+							<div class="text-muted" th:text="${art.summary}">Summary</div>
+						</div>
+					</div>
+				</section>
+
+				<section id="farmers-section" class="col-lg-5">
+					<div class="km-card p-4 h-100">
+						<h2 class="h5 fw-bold mb-3"><i class="bi bi-people text-success"></i> Assigned Farmers</h2>
+						<div th:if="${#lists.isEmpty(assignedFarmers)}" class="text-muted small">No farmers assigned yet. Reply to a farmer query to connect.</div>
+						<ul class="list-group list-group-flush" th:if="${!#lists.isEmpty(assignedFarmers)}">
+							<li class="list-group-item px-0 bg-transparent" th:each="af : ${assignedFarmers}">
+								<div class="fw-semibold" th:text="${af.fullName}">Farmer</div>
+								<div class="small text-muted" th:text="${af.mobileNumber} + ' • Lang: ' + ${af.preferredLanguage}">Mob</div>
+							</li>
+						</ul>
+					</div>
+				</section>
+			</div>
+		</main>
+	</div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Tenant &amp; SaaS Subscriptions — Krushi Mitra Admin</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container-fluid px-3">
+			<div class="d-flex align-items-center gap-3">
+				<a class="navbar-brand fw-bold mb-0" href="/admin/dashboard">🌾 Krushi Mitra Admin</a>
+				<a th:href="@{/admin/dashboard}" class="btn btn-outline-light btn-sm">← Back to Dashboard</a>
+			</div>
+			<div class="d-flex align-items-center gap-2">
+				<span class="text-white small d-none d-sm-inline" th:text="${adminName}">Admin</span>
+				<form th:action="@{/auth/logout}" method="post" class="d-inline">
+					<button type="submit" class="btn btn-light btn-sm text-success fw-semibold">Sign Out</button>
+				</form>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+			<div>
+				<h1 class="h3 fw-bold text-success mb-1"><i class="bi bi-buildings"></i> SaaS Tenant &amp; Subscription Console</h1>
+				<p class="text-muted small mb-0">Manage organization settings, plan quotas, renewals, and subscription lifecycle.</p>
+			</div>
+			<form th:if="${isPlatformAdmin}" th:action="@{/admin/subscriptions/process-lifecycle}" method="post">
+				<button type="submit" class="btn btn-outline-success btn-sm fw-semibold">
+					<i class="bi bi-arrow-repeat"></i> Run Expiry &amp; Renewal Check
+				</button>
+			</form>
+		</div>
+
+		<div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+			<span th:text="${successMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+		<div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+			<span th:text="${errorMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+
+		<!-- Current Tenant Quota & Subscription Card -->
+		<section class="km-card p-4 mb-4">
+			<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+				<div>
+					<h2 class="h5 fw-bold mb-0" th:text="${currentUsage.tenantName()} + ' (' + ${currentUsage.tenantCode()} + ')'">Organization</h2>
+					<div class="small text-muted">
+						Plan: <strong th:text="${currentUsage.planName()}">Plan</strong>
+						&bull; Cycle: <span th:text="${currentUsage.billingCycle()}">MONTHLY</span>
+						&bull; Expires: <span th:text="${currentUsage.endDate()}">2026-12-31</span>
+					</div>
+				</div>
+				<span class="badge fs-6"
+					  th:classappend="${currentUsage.subscriptionStatus() == 'ACTIVE' or currentUsage.subscriptionStatus() == 'TRIAL'} ? ' bg-success' : ' bg-danger'"
+					  th:text="${currentUsage.subscriptionStatus()}">ACTIVE</span>
+			</div>
+
+			<div class="row g-3">
+				<div class="col-md-3">
+					<div class="p-3 bg-light rounded border">
+						<div class="small text-muted">Farmers Quota</div>
+						<div class="h5 fw-bold mb-0" th:text="${currentUsage.activeFarmers()} + ' / ' + ${currentUsage.maxFarmers()}">0 / 100</div>
+					</div>
+				</div>
+				<div class="col-md-3">
+					<div class="p-3 bg-light rounded border">
+						<div class="small text-muted">Advisors Quota</div>
+						<div class="h5 fw-bold mb-0" th:text="${currentUsage.activeAdvisors()} + ' / ' + ${currentUsage.maxAdvisors()}">0 / 10</div>
+					</div>
+				</div>
+				<div class="col-md-3">
+					<div class="p-3 bg-light rounded border">
+						<div class="small text-muted">Monthly AI Scans</div>
+						<div class="h5 fw-bold mb-0" th:text="${currentUsage.monthlyAiScans()} + ' / ' + ${currentUsage.maxAiScansPerMonth()}">0 / 20</div>
+					</div>
+				</div>
+				<div class="col-md-3">
+					<div class="p-3 bg-light rounded border">
+						<div class="small text-muted">Farms/Farmer &amp; Voice</div>
+						<div class="h6 fw-bold mb-0">
+							Max <span th:text="${currentUsage.maxFarmsPerFarmer()}">5</span> farms &bull;
+							<span th:text="${currentUsage.voiceAssistantEnabled()} ? 'Voice ON' : 'Voice OFF'">Voice ON</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<div class="row g-4 mb-4">
+			<!-- Organization Settings Form -->
+			<section class="col-lg-6">
+				<div class="km-card p-4 h-100">
+					<h2 class="h5 fw-bold mb-3"><i class="bi bi-sliders text-success"></i> Organization Settings</h2>
+					<form th:action="@{/admin/tenants/{id}/settings(id=${currentUsage.tenantId()})}"
+						  th:object="${tenantSettingsRequest}" method="post" class="row g-2">
+						<div class="col-md-7">
+							<label class="form-label small fw-semibold">Organization Name</label>
+							<input type="text" th:field="*{name}" class="form-control form-control-sm" required>
+						</div>
+						<div class="col-md-5">
+							<label class="form-label small fw-semibold">Type</label>
+							<input type="text" th:field="*{organizationType}" class="form-control form-control-sm" required>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label small fw-semibold">Contact Email</label>
+							<input type="email" th:field="*{contactEmail}" class="form-control form-control-sm">
+						</div>
+						<div class="col-md-6">
+							<label class="form-label small fw-semibold">Contact Phone</label>
+							<input type="text" th:field="*{contactPhone}" class="form-control form-control-sm">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">State</label>
+							<input type="text" th:field="*{state}" class="form-control form-control-sm">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">District</label>
+							<input type="text" th:field="*{district}" class="form-control form-control-sm">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-semibold">Default Language</label>
+							<select th:field="*{defaultLanguage}" class="form-select form-select-sm">
+								<option value="kn">Kannada (kn)</option>
+								<option value="en">English (en)</option>
+								<option value="hi">Hindi (hi)</option>
+								<option value="te">Telugu (te)</option>
+								<option value="ta">Tamil (ta)</option>
+							</select>
+						</div>
+						<div class="col-12">
+							<label class="form-label small fw-semibold">Farmer Support Helpline</label>
+							<input type="text" th:field="*{supportHelpline}" class="form-control form-control-sm" placeholder="e.g. 1800-425-0000">
+						</div>
+						<div class="col-md-6 form-check ms-2 mt-2">
+							<input type="checkbox" th:field="*{weatherAlertsEnabled}" class="form-check-input" id="weatherAlertsChk">
+							<label class="form-check-label small" for="weatherAlertsChk">Weather Alerts Enabled</label>
+						</div>
+						<div class="col-md-5 form-check ms-2 mt-2">
+							<input type="checkbox" th:field="*{marketAlertsEnabled}" class="form-check-input" id="marketAlertsChk">
+							<label class="form-check-label small" for="marketAlertsChk">Market Alerts Enabled</label>
+						</div>
+						<div class="col-12 mt-2">
+							<button type="submit" class="btn btn-success btn-sm fw-semibold">Save Tenant Settings</button>
+						</div>
+					</form>
+				</div>
+			</section>
+
+			<!-- Assign / Renew Subscription Form -->
+			<section class="col-lg-6">
+				<div class="km-card p-4 h-100">
+					<h2 class="h5 fw-bold mb-3"><i class="bi bi-arrow-up-circle text-success"></i> Assign / Renew Subscription</h2>
+					<form th:action="@{/admin/subscriptions/assign}" th:object="${assignRequest}" method="post" class="row g-2">
+						<div class="col-md-6">
+							<label class="form-label small fw-semibold">Tenant</label>
+							<select th:field="*{tenantId}" class="form-select form-select-sm">
+								<option th:each="u : ${tenantUsages}" th:value="${u.tenantId()}"
+										th:text="${u.tenantName() + ' (' + u.tenantCode() + ')'}">Tenant</option>
+							</select>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label small fw-semibold">Subscription Plan</label>
+							<select th:field="*{planId}" class="form-select form-select-sm">
+								<option th:each="p : ${activePlans}" th:value="${p.id()}"
+										th:text="${p.name() + ' — ₹' + p.monthlyPrice() + '/mo'}">Plan</option>
+							</select>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label small fw-semibold">Billing Cycle</label>
+							<select th:field="*{billingCycle}" class="form-select form-select-sm">
+								<option value="MONTHLY">MONTHLY</option>
+								<option value="ANNUAL">ANNUAL</option>
+							</select>
+						</div>
+						<div class="col-md-6">
+							<label class="form-label small fw-semibold">Status</label>
+							<select th:field="*{status}" class="form-select form-select-sm">
+								<option value="ACTIVE">ACTIVE</option>
+								<option value="TRIAL">TRIAL (14 days)</option>
+							</select>
+						</div>
+						<div class="col-12 form-check ms-2 mt-2">
+							<input type="checkbox" th:field="*{autoRenew}" class="form-check-input" id="autoRenewChk">
+							<label class="form-check-label small" for="autoRenewChk">Enable Auto-Renew on Expiry</label>
+						</div>
+						<div class="col-12 mt-2">
+							<button type="submit" class="btn btn-success btn-sm fw-semibold">Assign / Renew Subscription</button>
+						</div>
+					</form>
+				</div>
+			</section>
+		</div>
+
+		<!-- Platform Super-Admin Section: Provision Tenants & Manage Plans -->
+		<div th:if="${isPlatformAdmin}" class="row g-4 mb-4">
+			<section class="col-lg-6">
+				<div class="km-card p-4 h-100">
+					<h2 class="h5 fw-bold mb-3"><i class="bi bi-building-add text-success"></i> Create New Tenant Organization</h2>
+					<form th:action="@{/admin/tenants}" th:object="${tenantCreateRequest}" method="post" class="row g-2">
+						<div class="col-md-4"><input type="text" th:field="*{code}" class="form-control form-control-sm text-uppercase" placeholder="Code (e.g. HASSAN_FPO)" required></div>
+						<div class="col-md-5"><input type="text" th:field="*{name}" class="form-control form-control-sm" placeholder="Organization Name" required></div>
+						<div class="col-md-3">
+							<select th:field="*{organizationType}" class="form-select form-select-sm">
+								<option value="FPO">FPO</option>
+								<option value="COOPERATIVE">COOPERATIVE</option>
+								<option value="AGRI_ENTERPRISE">ENTERPRISE</option>
+							</select>
+						</div>
+						<div class="col-md-6"><input type="email" th:field="*{contactEmail}" class="form-control form-control-sm" placeholder="Contact Email"></div>
+						<div class="col-md-3"><input type="text" th:field="*{state}" class="form-control form-control-sm" placeholder="State" required></div>
+						<div class="col-md-3"><input type="text" th:field="*{district}" class="form-control form-control-sm" placeholder="District"></div>
+						<div class="col-md-6">
+							<select th:field="*{planCode}" class="form-select form-select-sm">
+								<option th:each="p : ${activePlans}" th:value="${p.code()}" th:text="${p.name()}">Plan</option>
+							</select>
+						</div>
+						<div class="col-md-6 form-check d-flex align-items-center gap-2 ps-4">
+							<input type="checkbox" th:field="*{startAsTrial}" class="form-check-input" id="trialChk">
+							<label class="form-check-label small" for="trialChk">14-Day Trial</label>
+						</div>
+						<div class="col-md-4"><input type="text" th:field="*{adminFullName}" class="form-control form-control-sm" placeholder="Admin Name (optional)"></div>
+						<div class="col-md-4"><input type="email" th:field="*{adminEmail}" class="form-control form-control-sm" placeholder="Admin Email (optional)"></div>
+						<div class="col-md-4"><input type="password" th:field="*{adminPassword}" class="form-control form-control-sm" placeholder="Admin Password"></div>
+						<div class="col-12 mt-2"><button type="submit" class="btn btn-success btn-sm fw-semibold">Provision Tenant</button></div>
+					</form>
+				</div>
+			</section>
+
+			<section class="col-lg-6">
+				<div class="km-card p-4 h-100">
+					<h2 class="h5 fw-bold mb-3"><i class="bi bi-tags text-success"></i> Create / Update Subscription Plan</h2>
+					<form th:action="@{/admin/plans}" th:object="${planRequest}" method="post" class="row g-2">
+						<div class="col-md-4"><input type="text" th:field="*{code}" class="form-control form-control-sm text-uppercase" placeholder="Code (e.g. FPO_PRO)" required></div>
+						<div class="col-md-8"><input type="text" th:field="*{name}" class="form-control form-control-sm" placeholder="Plan Name" required></div>
+						<div class="col-md-6"><input type="number" step="0.01" th:field="*{monthlyPrice}" class="form-control form-control-sm" placeholder="Monthly INR" required></div>
+						<div class="col-md-6"><input type="number" step="0.01" th:field="*{annualPrice}" class="form-control form-control-sm" placeholder="Annual INR" required></div>
+						<div class="col-md-3"><input type="number" th:field="*{maxFarmers}" class="form-control form-control-sm" title="Max Farmers" placeholder="Farmers" required></div>
+						<div class="col-md-3"><input type="number" th:field="*{maxAdvisors}" class="form-control form-control-sm" title="Max Advisors" placeholder="Advisors" required></div>
+						<div class="col-md-3"><input type="number" th:field="*{maxFarmsPerFarmer}" class="form-control form-control-sm" title="Max Farms/Farmer" placeholder="Farms/User" required></div>
+						<div class="col-md-3"><input type="number" th:field="*{maxAiScansPerMonth}" class="form-control form-control-sm" title="Monthly AI Scans" placeholder="AI Scans/mo" required></div>
+						<div class="col-md-6 form-check ms-2">
+							<input type="checkbox" th:field="*{voiceAssistantEnabled}" class="form-check-input" id="voicePlanChk">
+							<label class="form-check-label small" for="voicePlanChk">Voice Assistant Enabled</label>
+						</div>
+						<div class="col-md-5 form-check ms-2">
+							<input type="checkbox" th:field="*{active}" class="form-check-input" id="activePlanChk">
+							<label class="form-check-label small" for="activePlanChk">Plan Active</label>
+						</div>
+						<div class="col-12 mt-2"><button type="submit" class="btn btn-success btn-sm fw-semibold">Save Subscription Plan</button></div>
+					</form>
+				</div>
+			</section>
+		</div>
+
+		<!-- All Tenants Quota Usage Table -->
+		<section class="km-card p-4">
+			<h2 class="h5 fw-bold mb-3"><i class="bi bi-bar-chart-line text-success"></i> Tenant Quota &amp; Subscription Overview</h2>
+			<div class="table-responsive">
+				<table class="table table-sm align-middle">
+					<thead>
+						<tr>
+							<th>Tenant</th>
+							<th>Plan</th>
+							<th>Sub Status / Expiry</th>
+							<th>Farmers</th>
+							<th>Advisors</th>
+							<th>AI Scans (Month)</th>
+							<th>Voice</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr th:each="u : ${tenantUsages}">
+							<td>
+								<div class="fw-semibold" th:text="${u.tenantName()}">Name</div>
+								<div class="small text-muted" th:text="${u.tenantCode()} + ' • ' + ${u.tenantStatus()}">CODE</div>
+							</td>
+							<td class="small" th:text="${u.planName()}">Plan</td>
+							<td class="small">
+								<span class="badge" th:classappend="${u.subscriptionStatus() == 'ACTIVE' or u.subscriptionStatus() == 'TRIAL'} ? ' bg-success' : ' bg-danger'"
+									  th:text="${u.subscriptionStatus()}">ACTIVE</span>
+								<div class="text-muted" th:text="${u.endDate()}">-</div>
+							</td>
+							<td class="small" th:text="${u.activeFarmers()} + ' / ' + ${u.maxFarmers()}">0/100</td>
+							<td class="small" th:text="${u.activeAdvisors()} + ' / ' + ${u.maxAdvisors()}">0/10</td>
+							<td class="small" th:text="${u.monthlyAiScans()} + ' / ' + ${u.maxAiScansPerMonth()}">0/20</td>
+							<td class="small" th:text="${u.voiceAssistantEnabled()} ? 'Yes' : 'No'">Yes</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+	</main>
+</body>
+</html>

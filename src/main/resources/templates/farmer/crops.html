@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Crops &amp; Crop Cycles — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/dashboard}">🌾 <span th:text="#{app.name}">Krushi Mitra</span></a>
+			<div class="d-flex gap-2">
+				<a th:href="@{/farmer/farms}" class="btn btn-outline-light btn-sm">My Farms</a>
+				<a th:href="@{/farmer/reports}" class="btn btn-outline-light btn-sm">Reports</a>
+				<a th:href="@{/farmer/dashboard}" class="btn btn-light btn-sm text-success fw-semibold">Dashboard</a>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+		<div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+		<!-- Start New Crop Cycle -->
+		<section class="km-card p-4 mb-4">
+			<h1 class="h4 fw-bold text-success mb-3"><i class="bi bi-flower2"></i> Start a New Crop Cycle</h1>
+			<div th:if="${#lists.isEmpty(fields)}" class="alert alert-warning mb-0">
+				You need at least one active farm and field first. <a th:href="@{/farmer/farms}" class="fw-bold">Add a Farm →</a>
+			</div>
+			<form th:if="${!#lists.isEmpty(fields)}" th:action="@{/farmer/crops}" th:object="${cropCycleCreateRequest}" method="post" class="row g-3 km-loading-form">
+				<input type="hidden" name="returnTo" value="crops">
+				<div class="col-md-4">
+					<label class="form-label fw-semibold">Select Field *</label>
+					<select th:field="*{fieldId}" class="form-select" required>
+						<option value="">Choose field...</option>
+						<option th:each="fl : ${fields}" th:value="${fl.id}"
+								th:text="${(fl.farm != null ? fl.farm.name + ' - ' : '') + fl.name}"></option>
+					</select>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label fw-semibold">Select Crop *</label>
+					<select th:field="*{cropId}" id="cropSelect" class="form-select" required>
+						<option value="" data-days="0">Choose crop...</option>
+						<option th:each="c : ${catalogue}" th:value="${c.id}" th:attr="data-days=${c.durationDays}"
+								th:text="${c.nameEn + (c.nameKn != null ? ' (' + c.nameKn + ')' : '')}"></option>
+					</select>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label fw-semibold">Season *</label>
+					<select th:field="*{season}" class="form-select">
+						<option value="Kharif">Kharif (ಮುಂಗಾರು)</option>
+						<option value="Rabi">Rabi (ಹಿಂಗಾರು)</option>
+						<option value="Summer">Summer (ಬೇಸಿಗೆ)</option>
+						<option value="Annual">Annual</option>
+					</select>
+				</div>
+				<div class="col-md-3">
+					<label class="form-label fw-semibold">Sowing Date *</label>
+					<input type="date" id="sowingDateInput" th:field="*{sowingDate}" class="form-control" required>
+				</div>
+				<div class="col-md-3">
+					<label class="form-label fw-semibold">Expected Harvest Date</label>
+					<input type="date" id="expectedHarvestInput" th:field="*{expectedHarvestDate}" class="form-control">
+					<div class="form-text">Auto-calculated from crop duration; editable.</div>
+				</div>
+				<div class="col-md-3"><label class="form-label fw-semibold">Seed Variety</label><input type="text" th:field="*{seedVariety}" class="form-control" placeholder="e.g. GPU-28"></div>
+				<div class="col-md-3"><label class="form-label fw-semibold">Expected Yield (Qtl)</label><input type="number" step="0.1" th:field="*{expectedYieldQuintals}" class="form-control"></div>
+				<div class="col-12"><button type="submit" class="btn btn-success btn-lg px-4">Start Crop Cycle</button></div>
+			</form>
+		</section>
+
+		<!-- My Crop Cycles -->
+		<section class="km-card p-4 mb-4">
+			<h2 class="h5 fw-bold text-success mb-3">My Crop Cycles (Active &amp; Past)</h2>
+			<div th:if="${#lists.isEmpty(cycles)}" class="text-muted">No crop cycles started yet.</div>
+			<div class="row g-3" th:if="${!#lists.isEmpty(cycles)}">
+				<div class="col-md-6" th:each="cc : ${cycles}">
+					<div class="border rounded-3 p-3 h-100 d-flex flex-column justify-content-between">
+						<div>
+							<div class="d-flex justify-content-between align-items-start mb-1">
+								<strong class="fs-5 text-success" th:text="${cc.cropNameEn + (cc.cropNameKn != null ? ' (' + cc.cropNameKn + ')' : '')}">Ragi</strong>
+								<span class="badge bg-primary" th:text="${cc.status}">GROWING</span>
+							</div>
+							<div class="small text-muted mb-2" th:text="${cc.farmName + ' → ' + cc.fieldName + ' • ' + cc.season}">Farm</div>
+							<div class="small mb-2">
+								Sown: <strong th:text="${cc.sowingDate}"></strong> &bull;
+								Expected Harvest: <strong th:text="${cc.expectedHarvestDate}"></strong>
+							</div>
+						</div>
+						<a th:href="@{/farmer/cycles/{id}(id=${cc.id})}" class="btn btn-outline-success btn-sm mt-2">
+							Open Timeline, Activities &amp; Yield →
+						</a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Personalized Crop Recommendations -->
+		<section id="recommendations-section" class="km-card p-4 mb-4" th:if="${recommendationResult != null}">
+			<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+				<div>
+					<h2 class="h5 fw-bold text-success mb-1"><i class="bi bi-stars"></i> Personalized Crop Recommendations</h2>
+					<div class="small text-muted">
+						Context: <strong th:text="${recommendationResult.seasonUsed}">Kharif</strong> season &bull;
+						Soil: <strong th:text="${recommendationResult.soilTypeUsed != null ? recommendationResult.soilTypeUsed : 'Not specified'}">Red Loam</strong> &bull;
+						Water: <strong th:text="${recommendationResult.irrigationAvailable ? 'Irrigated' : 'Rainfed'}">Irrigated</strong>
+						<span th:if="${recommendationResult.observedTempCelsius != null}">
+							&bull; Temp: <strong th:text="${recommendationResult.observedTempCelsius + '°C'}">27°C</strong>
+						</span>
+					</div>
+				</div>
+				<form th:action="@{/farmer/crops}" method="get" class="d-flex flex-wrap gap-2 align-items-center">
+					<select name="season" class="form-select form-select-sm" style="width: auto;">
+						<option value="">Auto Season</option>
+						<option value="Kharif" th:selected="${recommendationResult.seasonUsed == 'Kharif'}">Kharif</option>
+						<option value="Rabi" th:selected="${recommendationResult.seasonUsed == 'Rabi'}">Rabi</option>
+						<option value="Summer" th:selected="${recommendationResult.seasonUsed == 'Summer'}">Summer</option>
+					</select>
+					<select name="soilType" class="form-select form-select-sm" style="width: auto;">
+						<option value="">Profile / Farm Soil</option>
+						<option value="Red Loam" th:selected="${recommendationResult.soilTypeUsed == 'Red Loam'}">Red Loam</option>
+						<option value="Black Cotton" th:selected="${recommendationResult.soilTypeUsed == 'Black Cotton'}">Black Cotton</option>
+						<option value="Sandy Loam" th:selected="${recommendationResult.soilTypeUsed == 'Sandy Loam'}">Sandy Loam</option>
+						<option value="Clay Loam" th:selected="${recommendationResult.soilTypeUsed == 'Clay Loam'}">Clay Loam</option>
+						<option value="Alluvial" th:selected="${recommendationResult.soilTypeUsed == 'Alluvial'}">Alluvial</option>
+					</select>
+					<select name="irrigationAvailable" class="form-select form-select-sm" style="width: auto;">
+						<option value="">Profile / Farm Water</option>
+						<option value="true" th:selected="${param.irrigationAvailable != null and param.irrigationAvailable[0] == 'true'}">Irrigated</option>
+						<option value="false" th:selected="${param.irrigationAvailable != null and param.irrigationAvailable[0] == 'false'}">Rainfed</option>
+					</select>
+					<button type="submit" class="btn btn-outline-success btn-sm">Refresh Match</button>
+				</form>
+			</div>
+
+			<div th:if="${#lists.isEmpty(recommendationResult.recommendations)}" class="text-muted small">
+				No active crops in catalogue yet.
+			</div>
+			<div class="row g-3" th:if="${!#lists.isEmpty(recommendationResult.recommendations)}">
+				<div class="col-md-6 col-lg-4" th:each="rec, iter : ${recommendationResult.recommendations}" th:if="${iter.index < 6}">
+					<div class="border rounded-3 p-3 h-100">
+						<div class="d-flex justify-content-between align-items-start mb-1">
+							<strong class="text-success" th:text="${rec.nameEn}">Crop</strong>
+							<span class="badge"
+								  th:classappend="${rec.matchLevel == 'HIGH' ? 'bg-success' : (rec.matchLevel == 'MEDIUM' ? 'bg-warning text-dark' : 'bg-secondary')}"
+								  th:text="${rec.matchScore + '% Match'}">90% Match</span>
+						</div>
+						<div class="small text-muted mb-2" th:text="${rec.season + ' • ' + rec.durationDays + ' days • Water: ' + rec.waterRequirement}">Info</div>
+						<ul class="small ps-3 mb-0 text-muted">
+							<li th:each="reason : ${rec.reasons}" th:text="${reason}">Matches soil</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Crop Catalogue -->
+		<section class="km-card p-4">
+			<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+				<h2 class="h5 fw-bold text-success mb-0">Crop Catalogue</h2>
+				<span class="small text-muted">General reference only — verify exact fertilizer/dosage with your local KVK or soil test.</span>
+			</div>
+			<div class="row g-3">
+				<div class="col-md-6 col-lg-4" th:each="c : ${catalogue}">
+					<div class="border rounded-3 p-3 h-100">
+						<div class="d-flex justify-content-between">
+							<strong th:text="${c.nameEn}">Crop</strong>
+							<span class="badge bg-light text-dark border" th:text="${c.durationDays} + ' days'">115 days</span>
+						</div>
+						<div class="text-success small fw-semibold mb-1" th:if="${c.nameKn != null}" th:text="${c.nameKn}">ಕನ್ನಡ</div>
+						<div class="small text-muted mb-2" th:text="${c.category + ' • ' + c.season + ' • Water: ' + c.waterRequirement}">Info</div>
+						<p class="small mb-2" th:text="${c.description}">Desc</p>
+						<div class="small text-muted">
+							<div><strong>Soils:</strong> <span th:text="${c.suitableSoilTypes}">Red Loam</span></div>
+							<div th:if="${c.minTempCelsius != null}"><strong>Temp Range:</strong> <span th:text="${c.minTempCelsius + '°C – ' + c.maxTempCelsius + '°C'}"></span></div>
+							<div class="mt-1 fst-italic" th:text="${c.guidanceSource}">Reference</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<script>
+		document.addEventListener("DOMContentLoaded", () => {
+			const cropSelect = document.getElementById("cropSelect");
+			const sowingInput = document.getElementById("sowingDateInput");
+			const harvestInput = document.getElementById("expectedHarvestInput");
+			function recalcHarvest() {
+				if (!cropSelect || !sowingInput || !harvestInput || !sowingInput.value) return;
+				const opt = cropSelect.options[cropSelect.selectedIndex];
+				const days = parseInt(opt?.getAttribute("data-days") || "0", 10);
+				if (days > 0) {
+					const dt = new Date(sowingInput.value + "T00:00:00Z");
+					dt.setUTCDate(dt.getUTCDate() + days);
+					harvestInput.value = dt.toISOString().split("T")[0];
+				}
+			}
+			cropSelect?.addEventListener("change", recalcHarvest);
+			sowingInput?.addEventListener("change", recalcHarvest);
+		});
+	</script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

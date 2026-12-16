@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title th:text="#{farmer.notifications.title} + ' — ' + #{app.name}">Notification Center — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/dashboard}">🌾 <span th:text="#{app.name}">Krushi Mitra</span></a>
+			<div class="d-flex gap-2">
+				<a th:href="@{/farmer/notifications/preferences}" class="btn btn-outline-light btn-sm"><i class="bi bi-sliders"></i> Preferences &amp; Price Alerts</a>
+				<a th:href="@{/farmer/dashboard}" class="btn btn-light btn-sm text-success fw-semibold">Dashboard</a>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+			<span th:text="${successMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+
+		<section class="km-card p-4 mb-4">
+			<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+				<div>
+					<h1 class="h4 fw-bold text-success mb-0">
+						<i class="bi bi-bell-fill"></i> <span th:text="#{farmer.notifications.title}">Notification Center</span>
+						<span class="badge bg-danger ms-1" th:text="${unreadCount} + ' unread'">0 unread</span>
+					</h1>
+				</div>
+				<form th:action="@{/farmer/notifications/read-all}" method="post" class="d-inline">
+					<button type="submit" class="btn btn-outline-success btn-sm fw-semibold">Mark All as Read</button>
+				</form>
+			</div>
+
+			<form th:action="@{/farmer/notifications}" method="get" class="row g-2 mb-3">
+				<div class="col-md-4">
+					<select name="category" class="form-select form-select-sm">
+						<option value="">All Categories</option>
+						<option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.displayLabel}" th:selected="${categoryFilter == c.name()}"></option>
+					</select>
+				</div>
+				<div class="col-md-2">
+					<select name="readFilter" class="form-select form-select-sm">
+						<option value="">All</option>
+						<option value="UNREAD" th:selected="${readFilter == 'UNREAD'}">Unread Only</option>
+						<option value="READ" th:selected="${readFilter == 'READ'}">Read Only</option>
+					</select>
+				</div>
+				<div class="col-md-2"><input type="date" name="fromDate" th:value="${fromDate}" class="form-control form-control-sm"></div>
+				<div class="col-md-2"><input type="date" name="toDate" th:value="${toDate}" class="form-control form-control-sm"></div>
+				<div class="col-md-2 d-flex gap-1">
+					<button type="submit" class="btn btn-success btn-sm flex-grow-1">Filter</button>
+					<a th:href="@{/farmer/notifications}" class="btn btn-outline-secondary btn-sm">Clear</a>
+				</div>
+			</form>
+
+			<div th:if="${notificationsPage.empty}" class="text-muted small py-3">No notifications matching your filters yet.</div>
+			<div th:each="n : ${notificationsPage.content}" class="border rounded-3 p-3 mb-2"
+				 th:classappend="${!n.read} ? 'border-success bg-light' : ''">
+				<div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+					<div>
+						<span class="badge me-1" th:classappend="${n.priority == 'URGENT'} ? 'bg-danger' : (${n.priority == 'HIGH'} ? 'bg-warning text-dark' : 'bg-secondary')"
+							  th:text="${n.priority}">NORMAL</span>
+						<span class="badge bg-light text-dark border me-1" th:text="${n.category}">CATEGORY</span>
+						<strong th:text="${n.title}">Title</strong>
+					</div>
+					<span class="small text-muted" th:text="${n.createdAt}">Timestamp</span>
+				</div>
+				<p class="small mb-2 mt-1" th:text="${n.message}">Message</p>
+				<div class="d-flex flex-wrap gap-2 align-items-center">
+					<a th:if="${n.actionUrl != null}" th:href="@{${n.actionUrl}}" class="btn btn-outline-success btn-sm py-0 px-2">Open →</a>
+					<form th:if="${!n.read}" th:action="@{/farmer/notifications/{id}/mark-read(id=${n.id})}" method="post" class="d-inline">
+						<button type="submit" class="btn btn-success btn-sm py-0 px-2">Mark Read</button>
+					</form>
+					<form th:action="@{/farmer/notifications/{id}/delete(id=${n.id})}" method="post" class="d-inline" data-confirm="Delete this notification?">
+						<button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Delete</button>
+					</form>
+				</div>
+			</div>
+
+			<nav th:if="${notificationsPage.totalPages > 1}" class="mt-3">
+				<ul class="pagination pagination-sm mb-0">
+					<li class="page-item" th:each="i : ${#numbers.sequence(0, notificationsPage.totalPages - 1)}"
+						th:classappend="${i == notificationsPage.number} ? 'active'">
+						<a class="page-link" th:href="@{/farmer/notifications(page=${i},category=${categoryFilter},readFilter=${readFilter})}" th:text="${i + 1}">1</a>
+					</li>
+				</ul>
+			</nav>
+		</section>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

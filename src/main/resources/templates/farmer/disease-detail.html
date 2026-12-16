@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title th:text="${record.cropName} + ' Disease Result — ' + #{app.name}">Disease Result — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/dashboard}">🌾 <span th:text="#{app.name}">Krushi Mitra</span></a>
+			<div class="d-flex gap-2">
+				<a th:href="@{/farmer/diseases}" class="btn btn-outline-light btn-sm">← New Leaf Check</a>
+				<a th:href="@{/farmer/dashboard}" class="btn btn-light btn-sm text-success fw-semibold">Dashboard</a>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+			<span th:text="${successMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+		<div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+			<span th:text="${errorMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+
+		<div th:if="${record.additionalPhotoRequested}" class="alert alert-warning">
+			<i class="bi bi-camera-fill"></i>
+			<strong>Additional Photo Requested:</strong>
+			Your agriculture advisor has requested a clearer or closer leaf photo.
+			<a th:href="@{/farmer/diseases}" class="fw-bold text-dark ms-1">Upload New Photo →</a>
+		</div>
+
+		<div class="row g-4">
+			<!-- Uploaded Leaf Photo & Core Result -->
+			<div class="col-lg-5">
+				<section class="km-card p-4 h-100">
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<h1 class="h5 fw-bold text-success mb-0" th:text="${record.cropName}">Crop</h1>
+						<span class="badge"
+							  th:classappend="${record.status == 'REVIEWED'} ? 'bg-success' : (${record.status == 'ANALYZED'} ? 'bg-primary' : (${record.status == 'INCONCLUSIVE'} ? 'bg-warning text-dark' : 'bg-secondary'))"
+							  th:text="${record.status}">STATUS</span>
+					</div>
+
+					<div th:if="${record.imageUrl != null}" class="mb-3 text-center bg-light rounded p-2 border">
+						<img th:src="@{${record.imageUrl}}" alt="Uploaded crop leaf photo"
+							 class="img-fluid rounded" style="max-height: 290px; object-fit: contain;">
+					</div>
+
+					<div class="small text-muted mb-1" th:if="${record.farmName != null}">
+						<i class="bi bi-geo-alt"></i>
+						<span th:text="${record.farmName} + (${record.fieldName != null} ? ' / ' + ${record.fieldName} : '')">Farm</span>
+					</div>
+					<div class="small text-muted mb-2" th:if="${record.symptomsNotes != null}">
+						<strong>Your Notes:</strong> <span th:text="${record.symptomsNotes}">Notes</span>
+					</div>
+
+					<hr>
+					<h2 class="h6 fw-bold">Automated Assessment</h2>
+					<div class="fs-5 fw-bold text-dark" th:text="${record.predictedCondition}">Condition</div>
+					<div th:if="${record.predictedConditionKn != null}" class="text-muted mb-2" th:text="${record.predictedConditionKn}">Kannada</div>
+
+					<div class="d-flex flex-wrap gap-2 my-2 small">
+						<span th:if="${record.confidenceScore != null}" class="badge bg-info text-dark">
+							Confidence: <span th:text="${#numbers.formatDecimal(record.confidenceScore * 100, 1, 0)} + '%'">0%</span>
+						</span>
+						<span th:if="${record.healthyProbability != null}" class="badge bg-light text-dark border">
+							Healthy Prob: <span th:text="${#numbers.formatDecimal(record.healthyProbability * 100, 1, 0)} + '%'">0%</span>
+						</span>
+						<span class="badge bg-light text-dark border" th:text="'Provider: ' + ${record.aiProvider}">Provider</span>
+					</div>
+
+					<div th:if="${!#lists.isEmpty(record.candidates)}" class="mt-3">
+						<h3 class="h6 fw-bold">Possible Conditions Ranked</h3>
+						<div class="table-responsive">
+							<table class="table table-sm small mb-0">
+								<thead>
+									<tr>
+										<th>Possibility</th>
+										<th>Confidence</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr th:each="c : ${record.candidates}">
+										<td th:text="${c.name}">Candidate</td>
+										<td th:text="${c.confidencePercent} + '%'">0%</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</section>
+			</div>
+
+			<!-- Verified Guidance & Advisor Review -->
+			<div class="col-lg-7">
+				<section class="km-card p-4 mb-4">
+					<h2 class="h5 fw-bold text-success mb-3"><i class="bi bi-shield-check"></i> Crop Management &amp; Preventive Guidance</h2>
+
+					<div th:if="${record.expertConsultationRecommended}" class="alert alert-warning small">
+						<i class="bi bi-exclamation-triangle-fill"></i>
+						<strong>Expert Verification Recommended:</strong> Because automated confidence is low or unavailable, please have an agriculture advisor review this photo before taking treatment action.
+					</div>
+
+					<div class="mb-3" th:if="${record.possibleCauses != null}">
+						<h3 class="h6 fw-bold">Possible Causes / Symptoms</h3>
+						<p class="small mb-0" th:text="${record.possibleCauses}">Symptoms</p>
+					</div>
+
+					<div class="mb-3" th:if="${record.preventiveMeasures != null}">
+						<h3 class="h6 fw-bold">Preventive Measures</h3>
+						<p class="small mb-0" th:text="${record.preventiveMeasures}">Preventive</p>
+					</div>
+
+					<div class="mb-3" th:if="${record.cropManagementGuidance != null}">
+						<h3 class="h6 fw-bold">Crop &amp; Field Management</h3>
+						<p class="small mb-0" th:text="${record.cropManagementGuidance}">Management</p>
+					</div>
+
+					<div class="mb-3" th:if="${record.treatmentGuidance != null}">
+						<h3 class="h6 fw-bold">Safe Treatment Guidance</h3>
+						<p class="small mb-0" th:text="${record.treatmentGuidance}">Treatment</p>
+					</div>
+
+					<div class="alert alert-light border small mb-2" th:if="${record.safetyPrecautions != null}">
+						<strong><i class="bi bi-bandaid text-danger"></i> Safety Precautions:</strong>
+						<span th:text="${record.safetyPrecautions}">Safety</span>
+					</div>
+
+					<div class="small text-muted" th:if="${record.referenceSource != null}">
+						<strong>Reference Source:</strong> <span th:text="${record.referenceSource}">ICAR / UAS</span>
+					</div>
+
+					<div class="alert alert-secondary small mt-3 mb-0">
+						<strong th:text="${record.disclaimerText}">Disclaimer</strong>
+					</div>
+				</section>
+
+				<!-- Human Agriculture Advisor Review -->
+				<section class="km-card p-4">
+					<h2 class="h5 fw-bold text-success mb-3"><i class="bi bi-person-badge"></i> Agriculture Advisor Review</h2>
+
+					<div th:if="${record.advisorNotes != null or record.finalGuidance != null}" class="alert alert-success">
+						<div th:if="${record.advisorNotes != null}">
+							<strong>Advisor Observation:</strong>
+							<div th:text="${record.advisorNotes}">Notes</div>
+						</div>
+						<div th:if="${record.finalGuidance != null}" class="mt-2">
+							<strong>Confirmed Action Plan:</strong>
+							<div th:text="${record.finalGuidance}">Final guidance</div>
+						</div>
+						<div class="small text-muted mt-2" th:if="${record.reviewedAt != null}">
+							Reviewed at: <span th:text="${record.reviewedAt}">Time</span>
+						</div>
+					</div>
+
+					<div th:if="${record.advisorNotes == null and record.finalGuidance == null}">
+						<p class="small text-muted" th:if="${record.advisorReviewRequested}">
+							<i class="bi bi-hourglass-split text-warning"></i>
+							Advisor review has already been requested. You will receive a notification once reviewed.
+						</p>
+						<form th:unless="${record.advisorReviewRequested}"
+							  th:action="@{/farmer/diseases/{id}/request-review(id=${record.id})}"
+							  method="post" class="km-loading-form">
+							<button type="submit" class="btn btn-outline-success fw-semibold">
+								<i class="bi bi-send-check"></i> <span th:text="#{farmer.disease.request.advisor}">Request Agriculture Advisor Review</span>
+							</button>
+						</form>
+					</div>
+				</section>
+			</div>
+		</div>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

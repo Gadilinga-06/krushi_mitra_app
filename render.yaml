@@ -1,0 +1,72 @@
+# ============================================================================
+# Krushi Mitra - Render Blueprint Deployment Specification
+# Provision a Managed MySQL 8+ database separately and supply DB_* env vars.
+# ============================================================================
+services:
+  - type: web
+    name: krushi-mitra
+    runtime: docker
+    plan: starter
+    region: singapore
+    healthCheckPath: /actuator/health
+    # Single-instance persistent disk for encrypted documents, receipts, and leaf photos.
+    # For multi-instance horizontal scaling (>1 instance), migrate storage to S3-compatible object storage.
+    disk:
+      name: krushi-mitra-uploads
+      mountPath: /app/uploads
+      sizeGB: 10
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: UPLOAD_DIR
+        value: /app/uploads
+      - key: APP_BASE_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: DOCUMENT_ENCRYPTION_KEY
+        sync: false
+      - key: ADMIN_BOOTSTRAP_EMAIL
+        sync: false
+      - key: ADMIN_BOOTSTRAP_PASSWORD
+        sync: false
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: WEATHER_OPEN_METEO_ENABLED
+        value: "true"
+      - key: MARKET_SYNC_ENABLED
+        value: "false"
+      - key: DATA_GOV_API_KEY
+        sync: false
+      - key: DISEASE_PLANTID_ENABLED
+        value: "false"
+      - key: DISEASE_PLANTID_KEY
+        sync: false
+      - key: DISEASE_HF_ENABLED
+        value: "false"
+      - key: DISEASE_HF_KEY
+        sync: false
+      - key: MYSCHEME_API_ENABLED
+        value: "false"
+      - key: MYSCHEME_API_KEY
+        sync: false
+      - key: MYSCHEME_CLIENT_ID
+        sync: false
+      - key: ASSISTANT_LLM_ENABLED
+        value: "false"
+      - key: ASSISTANT_LLM_KEY
+        sync: false

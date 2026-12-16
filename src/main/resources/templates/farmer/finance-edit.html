@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Edit Financial Entry — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/dashboard}">🌾 <span th:text="#{app.name}">Krushi Mitra</span></a>
+			<a th:href="@{/farmer/finance}" class="btn btn-light btn-sm text-success fw-semibold">← Back to Finance</a>
+		</div>
+	</nav>
+
+	<main class="container py-4" style="max-width: 720px;">
+		<div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+		<section class="km-card p-4">
+			<h1 class="h4 fw-bold text-success mb-3">Edit Financial Entry #<span th:text="${tx.id}">1</span></h1>
+
+			<form th:action="@{/farmer/finance/{id}/update(id=${tx.id})}" th:object="${financeRequest}" method="post" enctype="multipart/form-data" class="row g-3 km-loading-form">
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Type *</label>
+					<select th:field="*{entryType}" class="form-select">
+						<option value="EXPENSE">EXPENSE</option>
+						<option value="INCOME">INCOME</option>
+					</select>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Category *</label>
+					<select th:field="*{category}" class="form-select">
+						<optgroup label="Expenses">
+							<option th:each="ec : ${expenseCategories}" th:value="${ec.name()}" th:text="${ec.labelEn}"></option>
+						</optgroup>
+						<optgroup label="Income">
+							<option th:each="ic : ${incomeCategories}" th:value="${ic.name()}" th:text="${ic.labelEn}"></option>
+						</optgroup>
+					</select>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Amount (₹) *</label>
+					<input type="number" step="0.01" min="0.01" th:field="*{amount}" class="form-control" required>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Date *</label>
+					<input type="date" th:field="*{transactionDate}" class="form-control" required>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Farm</label>
+					<select th:field="*{farmId}" class="form-select">
+						<option value="">Optional</option>
+						<option th:each="f : ${farms}" th:value="${f.id}" th:text="${f.name}"></option>
+					</select>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Field</label>
+					<select th:field="*{fieldId}" class="form-select">
+						<option value="">Optional</option>
+						<option th:each="fld : ${fields}" th:value="${fld.id}" th:text="${fld.label}"></option>
+					</select>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Crop Cycle</label>
+					<select th:field="*{cropCycleId}" class="form-select">
+						<option value="">Optional</option>
+						<option th:each="cc : ${cropCycles}" th:value="${cc.id}" th:text="${cc.cropNameEn} + ' (' + ${cc.season} + ')'"></option>
+					</select>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Quantity Sold</label>
+					<input type="number" step="0.01" min="0.01" th:field="*{quantity}" class="form-control">
+				</div>
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Unit</label>
+					<input type="text" th:field="*{unit}" class="form-control">
+				</div>
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Price / Unit (₹)</label>
+					<input type="number" step="0.01" min="0.01" th:field="*{unitPrice}" class="form-control">
+				</div>
+				<div class="col-md-4">
+					<label class="form-label small fw-semibold">Buyer / APMC Name</label>
+					<input type="text" th:field="*{counterpartyName}" class="form-control">
+				</div>
+				<div class="col-12">
+					<label class="form-label small fw-semibold">Description</label>
+					<textarea th:field="*{description}" rows="2" class="form-control"></textarea>
+				</div>
+				<div class="col-12">
+					<label class="form-label small fw-semibold">Replace Receipt (PDF/JPG/PNG, Optional)</label>
+					<input type="file" name="receipt" class="form-control" accept="application/pdf,image/jpeg,image/png">
+					<div th:if="${tx.receiptAvailable}" class="small mt-1">
+						Current encrypted receipt: <a th:href="@{/farmer/finance/{id}/receipt(id=${tx.id})}" th:text="${tx.receiptFilename}">Download</a>
+					</div>
+				</div>
+				<div class="col-12 d-flex gap-2">
+					<button type="submit" class="btn btn-success fw-semibold flex-grow-1">Update Financial Entry</button>
+					<a th:href="@{/farmer/finance}" class="btn btn-outline-secondary">Cancel</a>
+				</div>
+			</form>
+		</section>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

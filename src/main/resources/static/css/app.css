@@ -1,0 +1,393 @@
+:root {
+	--km-primary: #1b5e20;
+	--km-primary-light: #2e7d32;
+	--km-accent: #558b2f;
+	--km-bg: #f4f8f3;
+	--km-card-bg: #ffffff;
+	--km-text: #1f2d1f;
+	--km-muted: #5c6f5c;
+	--km-border: #dce8dc;
+}
+
+body.km-dark {
+	--km-bg: #121a13;
+	--km-card-bg: #1b261d;
+	--km-text: #e8f3e8;
+	--km-muted: #a6baa6;
+	--km-border: #2c3e2e;
+}
+
+.km-body {
+	background-color: var(--km-bg);
+	color: var(--km-text);
+	font-family: system-ui, -apple-system, "Noto Sans Kannada", "Segoe UI", Roboto, sans-serif;
+	min-height: 100vh;
+}
+
+.km-navbar {
+	background: linear-gradient(90deg, var(--km-primary), var(--km-primary-light));
+}
+
+.km-hero-card,
+.km-card {
+	background-color: var(--km-card-bg);
+	color: var(--km-text);
+	border: 1px solid var(--km-border);
+	border-radius: 1rem;
+}
+
+.km-shell {
+	display: flex;
+	min-height: calc(100vh - 56px);
+}
+
+.km-sidebar {
+	width: 260px;
+	background-color: var(--km-card-bg);
+	border-right: 1px solid var(--km-border);
+	padding: 1.25rem 1rem;
+	flex-shrink: 0;
+}
+
+.km-sidebar .nav-link {
+	color: var(--km-text);
+	border-radius: 0.65rem;
+	padding: 0.65rem 0.9rem;
+	font-weight: 500;
+	margin-bottom: 0.25rem;
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.km-sidebar .nav-link:hover,
+.km-sidebar .nav-link.active {
+	background-color: rgba(46, 125, 50, 0.12);
+	color: var(--km-primary-light);
+}
+
+.km-main {
+	flex-grow: 1;
+	padding: 1.5rem;
+	overflow-x: hidden;
+}
+
+.km-stat-card {
+	border-left: 4px solid var(--km-primary-light);
+	border-radius: 0.9rem;
+	background-color: var(--km-card-bg);
+	border-top: 1px solid var(--km-border);
+	border-right: 1px solid var(--km-border);
+	border-bottom: 1px solid var(--km-border);
+}
+
+.km-avatar {
+	width: 52px;
+	height: 52px;
+	border-radius: 50%;
+	background: linear-gradient(135deg, var(--km-primary), var(--km-accent));
+	color: #fff;
+	font-weight: 700;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 1.15rem;
+}
+
+.km-farmer-tile {
+	border-radius: 1rem;
+	border: 1px solid var(--km-border);
+	background-color: var(--km-card-bg);
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+	min-height: 112px;
+}
+
+.km-farmer-tile:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
+}
+
+body.km-dark .table,
+body.km-dark .form-control,
+body.km-dark .form-select {
+	background-color: #1e2a20;
+	color: var(--km-text);
+	border-color: var(--km-border);
+}
+
+body.km-dark .bg-light {
+	background-color: #1f2d21 !important;
+	color: var(--km-text) !important;
+}
+
+body.km-dark .text-muted {
+	color: var(--km-muted) !important;
+}
+
+@media (max-width: 991.98px) {
+	.km-sidebar {
+		position: fixed;
+		top: 56px;
+		left: -270px;
+		bottom: 0;
+		z-index: 1040;
+		transition: left 0.2s ease;
+	}
+	.km-sidebar.show {
+		left: 0;
+		box-shadow: 4px 0 24px rgba(0, 0, 0, 0.2);
+	}
+	.km-main {
+		padding: 1rem;
+	}
+}
+
+/* ==========================================================================
+   Cinematic Login Page (Farmer, Agricultural Advisor & Admin)
+   ========================================================================== */
+.km-motion-bg {
+	min-height: 100vh;
+	background: #0b2611;
+	position: relative;
+	overflow-x: hidden;
+}
+
+.km-video-stage {
+	position: fixed;
+	inset: 0;
+	z-index: 0;
+	overflow: hidden;
+	pointer-events: none;
+	background-color: #0b2611;
+	background-image: url("/images/login-farm-sunrise.jpg");
+	background-size: cover;
+	background-position: center center;
+}
+
+.km-video-poster {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center center;
+	z-index: 0;
+}
+
+.km-video-el {
+	position: relative;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center center;
+	transition: opacity 0.35s ease;
+}
+
+.km-video-fallback .km-video-el {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.km-video-scrim {
+	position: fixed;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+	background:
+		radial-gradient(circle at 75% 18%, rgba(255, 213, 79, 0.16) 0%, transparent 45%),
+		linear-gradient(120deg, rgba(6, 26, 11, 0.88) 0%, rgba(12, 42, 18, 0.68) 48%, rgba(6, 24, 10, 0.84) 100%);
+}
+
+.km-motion-paused .km-crop-sway,
+.km-motion-paused .km-logo-entrance {
+	animation: none !important;
+}
+
+.km-logo-entrance {
+	animation: kmLogoEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.km-motion-container {
+	position: relative;
+	z-index: 2;
+}
+
+.km-nav-glass {
+	background: rgba(7, 28, 12, 0.56);
+	backdrop-filter: blur(12px);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.km-slide-in-left {
+	animation: kmSlideInLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.km-slide-in-up {
+	animation: kmSlideInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.km-glass-card {
+	background: rgba(255, 255, 255, 0.96);
+	backdrop-filter: blur(16px);
+	border-radius: 1.4rem;
+	border: 1px solid rgba(255, 255, 255, 0.72);
+	box-shadow: 0 26px 60px rgba(4, 20, 8, 0.45);
+}
+
+.km-hero-glass {
+	background: rgba(7, 30, 13, 0.52);
+	backdrop-filter: blur(14px);
+	border: 1px solid rgba(255, 255, 255, 0.22);
+	border-radius: 1.4rem;
+	color: #ffffff;
+	box-shadow: 0 24px 55px rgba(4, 20, 8, 0.36);
+}
+
+.km-live-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	background: rgba(255, 213, 79, 0.16);
+	border: 1px solid rgba(255, 213, 79, 0.45);
+	color: #ffe082;
+	border-radius: 999px;
+	padding: 0.35rem 0.9rem;
+	font-size: 0.78rem;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+}
+
+.km-persona-banner {
+	background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 213, 79, 0.1));
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	border-radius: 1rem;
+	padding: 0.85rem 1rem;
+	transition: border-color 0.25s ease;
+}
+
+.km-crop-sway {
+	display: inline-block;
+	animation: kmSway 3.4s ease-in-out infinite;
+	transform-origin: bottom center;
+}
+
+.km-feature-pill {
+	background: rgba(255, 255, 255, 0.11);
+	border: 1px solid rgba(255, 255, 255, 0.2);
+	border-radius: 0.95rem;
+	padding: 0.75rem 0.9rem;
+}
+
+.km-role-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.6rem;
+}
+
+@media (max-width: 575.98px) {
+	.km-role-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.km-role-btn {
+	border: 1.5px solid var(--km-border);
+	background: #f5faf5;
+	color: var(--km-text);
+	border-radius: 0.95rem;
+	padding: 0.72rem 0.6rem;
+	min-height: 76px;
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.18rem;
+	font-size: 0.86rem;
+	font-weight: 600;
+	transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+	cursor: pointer;
+}
+
+.km-role-btn:hover {
+	transform: translateY(-2px);
+	border-color: var(--km-primary-light);
+}
+
+.km-role-btn:focus-visible,
+.km-btn-motion:focus-visible {
+	outline: 3px solid #ffca28;
+	outline-offset: 2px;
+}
+
+.km-role-btn.active {
+	background: linear-gradient(135deg, #1b5e20, #2e7d32);
+	color: #ffffff;
+	border-color: #1b5e20;
+	box-shadow: 0 8px 18px rgba(27, 94, 32, 0.3);
+	transform: translateY(-1px);
+}
+
+.km-role-btn .km-role-desc {
+	font-size: 0.71rem;
+	font-weight: 500;
+	opacity: 0.85;
+	line-height: 1.2;
+}
+
+.km-form-swap {
+	animation: kmFormFade 0.24s ease;
+}
+
+.km-btn-motion {
+	background: linear-gradient(135deg, #1b5e20, #2e7d32);
+	border: none;
+	min-height: 48px;
+	transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.km-btn-motion:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 10px 24px rgba(27, 94, 32, 0.34);
+}
+
+@keyframes kmLogoEnter {
+	from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes kmSlideInLeft {
+	from { opacity: 0; transform: translateX(-18px); }
+	to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes kmSlideInUp {
+	from { opacity: 0; transform: translateY(16px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes kmSway {
+	0%, 100% { transform: rotate(-3deg); }
+	50% { transform: rotate(4deg); }
+}
+
+@keyframes kmFormFade {
+	from { opacity: 0.45; transform: translateY(4px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.km-video-el {
+		display: none !important;
+	}
+	.km-slide-in-left,
+	.km-slide-in-up,
+	.km-crop-sway,
+	.km-logo-entrance,
+	.km-form-swap {
+		animation: none !important;
+		transition: none !important;
+	}
+}

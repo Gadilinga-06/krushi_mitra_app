@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" content="#1b5e20">
+	<title th:text="#{app.name} + ' — Farmer Dashboard'">Krushi Mitra</title>
+	<link rel="manifest" th:href="@{/manifest.webmanifest}">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container-fluid px-3">
+			<a class="navbar-brand fw-bold" href="/farmer/dashboard">🌾 <span th:text="#{app.name}">Krushi Mitra</span></a>
+			<div class="d-flex align-items-center gap-2">
+				<!-- Language Switcher (5 Languages) -->
+				<form th:action="@{/farmer/language}" method="post" class="d-inline">
+					<select name="lang" class="form-select form-select-sm bg-transparent text-white border-light"
+							aria-label="Language" onchange="this.form.submit()" style="width: auto;">
+						<option class="text-dark" value="kn" th:selected="${#locale.language == 'kn'}">ಕನ್ನಡ</option>
+						<option class="text-dark" value="en" th:selected="${#locale.language == 'en'}">English</option>
+						<option class="text-dark" value="hi" th:selected="${#locale.language == 'hi'}">हिन्दी</option>
+						<option class="text-dark" value="te" th:selected="${#locale.language == 'te'}">తెలుగు</option>
+						<option class="text-dark" value="ta" th:selected="${#locale.language == 'ta'}">தமிழ்</option>
+					</select>
+				</form>
+
+				<!-- Notifications Bell -->
+				<a th:href="@{/farmer/notifications}" class="btn btn-outline-light btn-sm position-relative" title="Notification Center">
+					<i class="bi bi-bell-fill"></i>
+					<span th:if="${dashboard.unreadNotificationsCount > 0}"
+						  class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+						  th:text="${dashboard.unreadNotificationsCount}">0</span>
+				</a>
+
+				<a th:href="@{/farmer/profile}" class="btn btn-outline-light btn-sm" title="My Profile">
+					<i class="bi bi-person-circle"></i>
+				</a>
+
+				<button type="button" id="themeToggle" class="btn btn-outline-light btn-sm" title="Light/Dark">
+					<i class="bi bi-moon-stars"></i>
+				</button>
+
+				<form th:action="@{/auth/logout}" method="post" class="d-inline">
+					<button type="submit" class="btn btn-light btn-sm text-success fw-semibold" th:text="#{nav.signout}">Sign Out</button>
+				</form>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-3 py-md-4">
+		<div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+			<span th:text="${successMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+		<div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+			<span th:text="${errorMessage}"></span>
+			<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+		</div>
+
+		<!-- A. Welcome Section -->
+		<section class="km-card p-3 p-md-4 mb-4">
+			<div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+				<div class="d-flex align-items-center gap-3">
+					<div class="km-avatar" th:text="${dashboard.initials}">KM</div>
+					<div>
+						<h1 class="h4 fw-bold text-success mb-1">
+							<span th:text="#{farmer.welcome}">Namaskara</span>,
+							<span th:text="${dashboard.farmerName}">Farmer</span>! 🙏
+						</h1>
+						<div class="text-muted small">
+							<i class="bi bi-geo-alt-fill text-success"></i>
+							<span th:text="${dashboard.locationLabel}">Karnataka</span>
+							&bull; <span th:text="#{farmer.subtitle}">Your daily farming assistant</span>
+						</div>
+					</div>
+				</div>
+				<div class="d-flex flex-wrap gap-2">
+					<a th:href="@{/farmer/farms}" class="btn btn-success btn-lg px-3"><i class="bi bi-map"></i> <span th:text="#{farmer.farms.title}">My Farms</span></a>
+					<a th:href="@{/farmer/crops}" class="btn btn-outline-success btn-lg px-3"><i class="bi bi-flower2"></i> <span th:text="#{farmer.crops.title}">My Crops</span></a>
+					<a th:href="@{/farmer/operations}" class="btn btn-outline-success btn-lg px-3"><i class="bi bi-tools"></i> Operations</a>
+					<a th:href="@{/farmer/reports}" class="btn btn-outline-success btn-lg px-3"><i class="bi bi-bar-chart"></i> Reports</a>
+				</div>
+			</div>
+		</section>
+
+		<!-- B. Weather Card & C. Market Price Card -->
+		<div class="row g-3 mb-4">
+			<div class="col-lg-5">
+				<div class="km-card p-4 h-100">
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-cloud-sun-fill"></i> <span th:text="#{farmer.weather.title}">Today's Weather</span></h2>
+						<a th:href="@{/farmer/weather}" class="btn btn-outline-success btn-sm">7-Day Forecast →</a>
+					</div>
+					<div th:if="${dashboard.weather == null}" class="p-3 bg-light rounded-3 text-muted">
+						<i class="bi bi-info-circle me-1"></i>
+						<span th:text="#{farmer.weather.unavailable}">Live weather data is not synced yet for your district.</span>
+					</div>
+					<div th:if="${dashboard.weather != null}">
+						<div class="d-flex justify-content-between align-items-center mb-2">
+							<span class="display-5 fw-bold text-success" th:text="${dashboard.weather.temperatureCelsius} + '°C'">28°C</span>
+							<span class="badge bg-success fs-6" th:text="${dashboard.weather.weatherCondition}">Clear</span>
+						</div>
+						<div class="small text-muted mb-2" th:text="${dashboard.weather.district} + ', ' + ${dashboard.weather.state}">District</div>
+						<div class="row text-center g-2 mt-2">
+							<div class="col-6 p-2 bg-light rounded">
+								<div class="small text-muted">Humidity</div>
+								<div class="fw-bold" th:text="${dashboard.weather.humidityPercent} + '%'">--</div>
+							</div>
+							<div class="col-6 p-2 bg-light rounded">
+								<div class="small text-muted">Rainfall</div>
+								<div class="fw-bold" th:text="${dashboard.weather.rainfallMm} + ' mm'">0 mm</div>
+							</div>
+						</div>
+						<div th:if="${dashboard.weather.advisoryMessage != null}" class="alert alert-warning mt-3 mb-0 py-2 small"
+							 th:text="${dashboard.weather.advisoryMessage}"></div>
+					</div>
+				</div>
+			</div>
+
+			<div class="col-lg-7">
+				<div class="km-card p-4 h-100">
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-graph-up-arrow"></i> <span th:text="#{farmer.market.title}">APMC Market Prices</span></h2>
+						<a th:href="@{/farmer/market-prices}" class="btn btn-outline-success btn-sm">Search &amp; Compare →</a>
+					</div>
+					<div th:if="${#lists.isEmpty(dashboard.marketPrices)}" class="p-3 bg-light rounded-3 text-muted">
+						<i class="bi bi-info-circle me-1"></i>
+						<span th:text="#{farmer.market.unavailable}">Live APMC market prices are not synced yet.</span>
+					</div>
+					<div class="table-responsive" th:if="${!#lists.isEmpty(dashboard.marketPrices)}">
+						<table class="table table-sm align-middle mb-0">
+							<thead>
+								<tr>
+									<th>Commodity</th>
+									<th>Market</th>
+									<th>Min / Max</th>
+									<th>Modal (₹)</th>
+									<th>Updated</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr th:each="mp : ${dashboard.marketPrices}">
+									<td class="fw-semibold" th:text="${mp.commodityName}">Crop</td>
+									<td class="small" th:text="${mp.marketName} + ', ' + ${mp.district}">APMC</td>
+									<td class="small" th:text="'₹' + ${mp.minPrice} + ' - ₹' + ${mp.maxPrice}">0</td>
+									<td class="fw-bold text-success" th:text="'₹' + ${mp.modalPrice} + '/' + ${mp.unit}">0</td>
+									<td class="small text-muted" th:text="${mp.priceDate}">Date</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- D. My Farm & E. My Crops -->
+		<div class="row g-4 mb-4">
+			<section id="farms-section" class="col-lg-6">
+				<div class="km-card p-4 h-100">
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-map-fill"></i> <span th:text="#{farmer.farms.title}">My Farms</span></h2>
+						<button class="btn btn-success btn-sm" data-bs-toggle="collapse" data-bs-target="#addFarmForm">+ <span th:text="#{farmer.farms.add}">Add Farm</span></button>
+					</div>
+
+					<div class="collapse mb-3" id="addFarmForm">
+						<form th:action="@{/farmer/farms}" th:object="${farmCreateRequest}" method="post" class="p-3 bg-light rounded-3 row g-2 km-loading-form">
+							<div class="col-12"><input type="text" th:field="*{name}" class="form-control" placeholder="Farm Name (e.g. Doddakere Farm)" required></div>
+							<div class="col-6"><input type="text" th:field="*{district}" class="form-control" placeholder="District" required></div>
+							<div class="col-6"><input type="text" th:field="*{state}" class="form-control" placeholder="State" required></div>
+							<div class="col-6"><input type="number" step="0.1" min="0.1" th:field="*{totalAreaAcres}" class="form-control" placeholder="Area (Acres)" required></div>
+							<div class="col-6"><input type="text" th:field="*{soilType}" class="form-control" placeholder="Soil (Red Loam)" required></div>
+							<div class="col-6"><input type="text" th:field="*{irrigationType}" class="form-control" placeholder="Irrigation (Drip / Borewell)"></div>
+							<div class="col-6"><input type="text" th:field="*{initialFieldName}" class="form-control" placeholder="Main Plot Name" required></div>
+							<div class="col-12"><button type="submit" class="btn btn-success w-100 fw-semibold">Save Farm</button></div>
+						</form>
+					</div>
+
+					<div th:if="${#lists.isEmpty(dashboard.farms)}" class="text-muted py-3" th:text="#{farmer.farms.empty}">No farms added yet.</div>
+					<div class="list-group list-group-flush" th:if="${!#lists.isEmpty(dashboard.farms)}">
+						<div class="list-group-item px-0 bg-transparent" th:each="f : ${dashboard.farms}">
+							<div class="d-flex justify-content-between">
+								<strong th:text="${f.name}">Farm Name</strong>
+								<span class="badge bg-success" th:text="${f.totalAreaAcres} + ' Acres'">2.5 Acres</span>
+							</div>
+							<div class="small text-muted" th:text="${f.district} + ', ' + ${f.state} + (${f.waterSource != null} ? ' • ' + ${f.waterSource} : '')">Loc</div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section id="crops-section" class="col-lg-6">
+				<div class="km-card p-4 h-100">
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-flower2"></i> <span th:text="#{farmer.crops.title}">My Crops</span></h2>
+						<button class="btn btn-success btn-sm" data-bs-toggle="collapse" data-bs-target="#addCropForm">+ <span th:text="#{farmer.crops.add}">Add Crop</span></button>
+					</div>
+
+					<div class="collapse mb-3" id="addCropForm">
+						<form th:action="@{/farmer/crops}" th:object="${cropCycleCreateRequest}" method="post" class="p-3 bg-light rounded-3 row g-2 km-loading-form">
+							<div class="col-6">
+								<select th:field="*{fieldId}" class="form-select" required>
+									<option value="">Select Field...</option>
+									<option th:each="fl : ${dashboard.fields}" th:value="${fl.id}" th:text="${fl.farmName} + ' - ' + ${fl.name}"></option>
+								</select>
+							</div>
+							<div class="col-6">
+								<select th:field="*{cropId}" class="form-select" required>
+									<option value="">Select Crop...</option>
+									<option th:each="c : ${dashboard.availableCrops}" th:value="${c.id}" th:text="${c.nameEn}"></option>
+								</select>
+							</div>
+							<div class="col-6"><input type="text" th:field="*{season}" class="form-control" placeholder="Season (Kharif/Rabi)" required></div>
+							<div class="col-6"><input type="date" th:field="*{sowingDate}" class="form-control" required></div>
+							<div class="col-12"><button type="submit" class="btn btn-success w-100 fw-semibold">Start Crop Cycle</button></div>
+						</form>
+					</div>
+
+					<div th:if="${#lists.isEmpty(dashboard.cropCycles)}" class="text-muted py-3" th:text="#{farmer.crops.empty}">No active crops recorded yet.</div>
+					<div class="list-group list-group-flush" th:if="${!#lists.isEmpty(dashboard.cropCycles)}">
+						<div class="list-group-item px-0 bg-transparent" th:each="cc : ${dashboard.cropCycles}">
+							<div class="d-flex justify-content-between">
+								<strong th:text="${cc.cropName} + ' (' + ${cc.fieldName} + ')'">Ragi</strong>
+								<span class="badge bg-primary" th:text="${cc.status}">GROWING</span>
+							</div>
+							<div class="small text-muted">
+								Sown: <span th:text="${cc.sowingDate}"></span> &bull; Expected Harvest: <span th:text="${cc.expectedHarvestDate}"></span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+		</div>
+
+		<!-- F. Crop Health & G. Financial Management -->
+		<div class="row g-4 mb-4">
+			<section id="health-section" class="col-lg-5">
+				<div class="km-card p-4 h-100">
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-heart-pulse-fill"></i> <span th:text="#{farmer.health.title}">Crop Health</span></h2>
+						<a th:href="@{/farmer/diseases}" class="btn btn-success btn-sm fw-semibold">
+							<i class="bi bi-camera-fill"></i> <span th:text="#{farmer.health.cta}">Identify Leaf Disease</span>
+						</a>
+					</div>
+					<div th:if="${#lists.isEmpty(dashboard.diseaseRecords)}" class="p-3 bg-light rounded-3 text-muted mb-3">
+						<span th:text="#{farmer.health.empty}">No disease checks recorded yet.</span>
+					</div>
+					<div th:each="d : ${dashboard.diseaseRecords}" class="border-bottom pb-2 mb-2 small">
+						<div class="d-flex justify-content-between align-items-center">
+							<a th:href="@{/farmer/diseases/{id}(id=${d.id})}" class="fw-bold text-decoration-none text-success"
+							   th:text="${d.cropName} + ' — ' + ${d.predictedCondition}">Condition</a>
+							<span class="badge bg-light text-dark border" th:text="${d.status}">STATUS</span>
+						</div>
+						<div class="text-muted" th:text="${d.preventiveMeasures}">Guidance</div>
+						<div th:if="${d.advisorNotes != null}" class="text-success mt-1" th:text="'Advisor: ' + ${d.advisorNotes}"></div>
+					</div>
+					<a th:href="@{/farmer/diseases}" class="btn btn-outline-success btn-sm w-100 mt-2">
+						Open Crop Disease Check &amp; History →
+					</a>
+				</div>
+			</section>
+
+			<section id="finance-section" class="col-lg-7">
+				<div class="km-card p-4 h-100">
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-cash-coin"></i> <span th:text="#{farmer.finance.title}">Income &amp; Expenses</span></h2>
+						<div class="d-flex gap-1">
+							<button class="btn btn-success btn-sm" data-bs-toggle="collapse" data-bs-target="#addFinanceForm">+ <span th:text="#{farmer.finance.add}">Add Entry</span></button>
+							<a th:href="@{/farmer/finance}" class="btn btn-outline-success btn-sm">Full Finance →</a>
+						</div>
+					</div>
+
+					<div class="row g-2 text-center mb-3">
+						<div class="col-4 p-2 bg-light rounded">
+							<div class="small text-muted" th:text="#{farmer.finance.expenses}">Expenses</div>
+							<div class="fw-bold text-danger">₹<span th:text="${dashboard.totalExpenses}">0</span></div>
+						</div>
+						<div class="col-4 p-2 bg-light rounded">
+							<div class="small text-muted" th:text="#{farmer.finance.income}">Income</div>
+							<div class="fw-bold text-success">₹<span th:text="${dashboard.totalIncome}">0</span></div>
+						</div>
+						<div class="col-4 p-2 bg-light rounded">
+							<div class="small text-muted" th:text="#{farmer.finance.net}">Net P&amp;L</div>
+							<div class="fw-bold" th:classappend="${dashboard.netProfitLoss.signum() >= 0} ? 'text-success' : 'text-danger'">
+								₹<span th:text="${dashboard.netProfitLoss}">0</span>
+							</div>
+						</div>
+					</div>
+
+					<div class="collapse mb-3" id="addFinanceForm">
+						<form th:action="@{/farmer/finance}" th:object="${financialEntryRequest}" method="post" class="p-3 bg-light rounded-3 row g-2 km-loading-form">
+							<div class="col-4">
+								<select th:field="*{entryType}" class="form-select form-select-sm">
+									<option value="EXPENSE">Expense</option>
+									<option value="INCOME">Income</option>
+								</select>
+							</div>
+							<div class="col-4"><input type="text" th:field="*{category}" class="form-control form-control-sm" placeholder="Seeds / Harvest" required></div>
+							<div class="col-4"><input type="number" step="1" min="1" th:field="*{amount}" class="form-control form-control-sm" placeholder="Amount ₹" required></div>
+							<div class="col-5"><input type="date" th:field="*{transactionDate}" class="form-control form-control-sm" required></div>
+							<div class="col-7"><input type="text" th:field="*{description}" class="form-control form-control-sm" placeholder="Notes"></div>
+							<div class="col-12"><button type="submit" class="btn btn-success btn-sm w-100">Save Entry</button></div>
+						</form>
+					</div>
+
+					<div th:if="${#lists.isEmpty(dashboard.recentFinancialEntries)}" class="small text-muted">No financial entries recorded yet.</div>
+					<div class="table-responsive" th:if="${!#lists.isEmpty(dashboard.recentFinancialEntries)}">
+						<table class="table table-sm mb-0">
+							<tbody>
+								<tr th:each="fe : ${dashboard.recentFinancialEntries}">
+									<td class="small" th:text="${fe.transactionDate}">Date</td>
+									<td><span class="badge" th:classappend="${fe.entryType == 'INCOME'} ? 'bg-success' : 'bg-danger'" th:text="${fe.entryType}">EXP</span></td>
+									<td class="small fw-semibold" th:text="${fe.category}">Cat</td>
+									<td class="fw-bold text-end">₹<span th:text="${fe.amount}">0</span></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+		</div>
+
+		<!-- H. Additional Services: Schemes, Advisor Query, Announcements & Quick Tools -->
+		<div class="row g-4 mb-4">
+			<section id="schemes-section" class="col-lg-6">
+				<div class="km-card p-4 h-100">
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-bank2"></i> <span th:text="#{farmer.schemes.title}">Government Schemes</span></h2>
+						<a th:href="@{/farmer/schemes}" class="btn btn-success btn-sm fw-semibold">
+							<i class="bi bi-clipboard2-check"></i> Check Eligibility →
+						</a>
+					</div>
+					<div th:if="${#lists.isEmpty(dashboard.schemes)}" class="text-muted small">No schemes published yet.</div>
+					<div th:each="sc : ${dashboard.schemes}" class="border-bottom pb-2 mb-2">
+						<div class="d-flex justify-content-between align-items-start gap-2">
+							<a th:href="@{/farmer/schemes/{id}(id=${sc.id})}" class="fw-semibold text-success text-decoration-none"
+							   th:text="${#locale.language == 'kn' and sc.titleKn != null} ? ${sc.titleKn} : ${sc.titleEn}">Scheme</a>
+							<span class="badge bg-light text-dark border" th:text="${sc.stateName ?: sc.level}">CENTRAL</span>
+						</div>
+						<div class="small text-muted" th:text="${sc.summary}">Summary</div>
+						<div class="d-flex gap-3 mt-1 small">
+							<a th:href="@{/farmer/schemes/{id}(id=${sc.id})}" class="text-success fw-semibold">Eligibility &amp; Track →</a>
+							<a th:href="${sc.officialUrl}" target="_blank" rel="noopener" class="text-muted">Official Portal ↗</a>
+						</div>
+					</div>
+					<a th:href="@{/farmer/schemes}" class="btn btn-outline-success btn-sm w-100 mt-2">
+						Open All Schemes, Eligibility Assistant &amp; Document Vault →
+					</a>
+				</div>
+			</section>
+
+			<section id="advisor-section" class="col-lg-6">
+				<div class="km-card p-4 h-100">
+					<h2 class="h5 fw-bold text-success mb-3"><i class="bi bi-chat-square-text-fill"></i> <span th:text="#{farmer.advisor.title}">Ask an Agri Advisor</span></h2>
+					<form th:action="@{/farmer/queries}" th:object="${advisorQueryCreateRequest}" method="post" class="row g-2 mb-3 km-loading-form">
+						<div class="col-12"><input type="text" th:field="*{subject}" class="form-control" placeholder="Topic (e.g. Paddy yellow leaves)" required></div>
+						<div class="col-12"><textarea th:field="*{question}" rows="2" class="form-control" placeholder="Describe your question simply..." required></textarea></div>
+						<div class="col-12"><button type="submit" class="btn btn-success w-100 fw-semibold">Send Question to Advisor</button></div>
+					</form>
+					<div th:each="q : ${dashboard.recentQueries}" class="p-2 bg-light rounded mb-2 small">
+						<div class="d-flex justify-content-between">
+							<strong th:text="${q.subject}">Subject</strong>
+							<span class="badge" th:classappend="${q.status == 'RESOLVED'} ? 'bg-success' : 'bg-warning text-dark'" th:text="${q.status}">OPEN</span>
+						</div>
+						<div th:if="${q.response != null}" class="text-success mt-1" th:text="'Reply: ' + ${q.response}"></div>
+					</div>
+				</div>
+			</section>
+		</div>
+
+		<!-- Notifications & Additional Quick Services -->
+		<section id="notifications-section" class="km-card p-4 mb-4">
+			<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+				<h2 class="h5 fw-bold text-success mb-0"><i class="bi bi-bell"></i> Notifications &amp; Announcements</h2>
+				<div class="d-flex gap-2">
+					<a th:href="@{/farmer/notifications}" class="btn btn-outline-success btn-sm">Notification Center →</a>
+					<a th:href="@{/farmer/notifications/preferences}" class="btn btn-outline-secondary btn-sm">Preferences &amp; Alerts</a>
+				</div>
+			</div>
+			<div th:each="ann : ${dashboard.announcements}" class="alert alert-success py-2 small">
+				<strong th:text="${ann.titleEn}">Title</strong> — <span th:text="${ann.bodyEn}">Body</span>
+			</div>
+			<div th:if="${#lists.isEmpty(dashboard.notifications)}" class="text-muted small">No personal notifications yet.</div>
+			<div th:each="n : ${dashboard.notifications}" class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+				<div>
+					<strong th:text="${n.title}">Title</strong>: <span th:text="${n.message}">Msg</span>
+				</div>
+				<form th:if="${!n.read}" th:action="@{/farmer/notifications/{id}/read(id=${n.id})}" method="post">
+					<button type="submit" class="btn btn-outline-success btn-sm">Mark Read</button>
+				</form>
+			</div>
+		</section>
+
+		<section class="mb-3">
+			<h2 class="h5 fw-bold text-success mb-3" th:text="#{farmer.services.title}">More Farming Services</h2>
+			<div class="row g-3">
+				<div class="col-6 col-md-3"><a th:href="@{/farmer/assistant}" class="text-decoration-none text-reset"><div class="km-farmer-tile p-3 text-center"><div class="fs-2">🎙️</div><div class="fw-semibold mt-1" th:text="#{farmer.assistant.short}">Voice Assistant</div><div class="small text-success">Open →</div></div></a></div>
+				<div class="col-6 col-md-3"><a th:href="@{/farmer/crops}" class="text-decoration-none text-reset"><div class="km-farmer-tile p-3 text-center"><div class="fs-2">📅</div><div class="fw-semibold mt-1">Crops &amp; Timeline</div><div class="small text-success">Open →</div></div></a></div>
+				<div class="col-6 col-md-3"><a th:href="@{/farmer/reports}" class="text-decoration-none text-reset"><div class="km-farmer-tile p-3 text-center"><div class="fs-2">📊</div><div class="fw-semibold mt-1">Yield &amp; P&amp;L Reports</div><div class="small text-success">Open →</div></div></a></div>
+				<div class="col-6 col-md-3"><a th:href="@{/farmer/finance}" class="text-decoration-none text-reset"><div class="km-farmer-tile p-3 text-center"><div class="fs-2">💰</div><div class="fw-semibold mt-1">Farm Finance &amp; CSV</div><div class="small text-success">Open →</div></div></a></div>
+			</div>
+		</section>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

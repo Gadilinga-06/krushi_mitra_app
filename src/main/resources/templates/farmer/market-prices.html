@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>APMC Market Prices — Krushi Mitra</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="km-body">
+	<nav class="navbar navbar-dark km-navbar sticky-top">
+		<div class="container">
+			<a class="navbar-brand fw-bold" th:href="@{/farmer/dashboard}">🌾 <span th:text="#{app.name}">Krushi Mitra</span></a>
+			<div class="d-flex gap-2">
+				<a th:href="@{/farmer/weather}" class="btn btn-outline-light btn-sm">Weather</a>
+				<a th:href="@{/farmer/dashboard}" class="btn btn-light btn-sm text-success fw-semibold">Dashboard</a>
+			</div>
+		</div>
+	</nav>
+
+	<main class="container py-4">
+		<div class="km-card p-4 mb-4">
+			<h1 class="h3 fw-bold text-success mb-1"><i class="bi bi-graph-up-arrow"></i> <span th:text="#{farmer.market.title}">APMC Market Prices</span></h1>
+			<p class="text-muted small mb-3">
+				Official daily mandi prices across Karnataka and India via AGMARKNET / data.gov.in (GODL-India).
+			</p>
+
+			<form method="get" th:action="@{/farmer/market-prices}" class="row g-2 align-items-end">
+				<div class="col-6 col-md-2">
+					<label class="form-label small fw-semibold">State</label>
+					<select name="state" class="form-select">
+						<option value="">All States</option>
+						<option th:each="st : ${options.states}" th:value="${st}" th:selected="${st.equalsIgnoreCase(selectedState)}" th:text="${st}"></option>
+					</select>
+				</div>
+				<div class="col-6 col-md-2">
+					<label class="form-label small fw-semibold">District</label>
+					<select name="district" class="form-select">
+						<option value="">All Districts</option>
+						<option th:each="dt : ${options.districts}" th:value="${dt}" th:selected="${dt.equalsIgnoreCase(selectedDistrict)}" th:text="${dt}"></option>
+					</select>
+				</div>
+				<div class="col-6 col-md-3">
+					<label class="form-label small fw-semibold">APMC Market</label>
+					<select name="marketId" class="form-select">
+						<option value="">All Markets</option>
+						<option th:each="m : ${options.markets}" th:value="${m.id}" th:selected="${m.id.equals(selectedMarketId)}" th:text="${m.marketName + ' (' + m.district + ')'}"></option>
+					</select>
+				</div>
+				<div class="col-6 col-md-2">
+					<label class="form-label small fw-semibold">Commodity</label>
+					<input type="text" name="commodity" th:value="${commodity}" class="form-control" placeholder="e.g. Ragi, Tomato">
+				</div>
+				<div class="col-6 col-md-2">
+					<label class="form-label small fw-semibold">Price Date</label>
+					<input type="date" name="priceDate" th:value="${priceDate}" class="form-control">
+				</div>
+				<div class="col-6 col-md-1">
+					<button type="submit" class="btn btn-success w-100">Search</button>
+				</div>
+			</form>
+		</div>
+
+		<div th:if="${!providerEnabled and pricesPage.empty}" class="alert alert-info">
+			<i class="bi bi-info-circle-fill me-1"></i>
+			Daily AGMARKNET mandi feeds are awaiting administrator sync activation. Official mandi rates will appear here once synced.
+		</div>
+
+		<!-- Market Comparison Panel -->
+		<section th:if="${!#lists.isEmpty(comparisons)}" class="km-card p-4 mb-4">
+			<h2 class="h5 fw-bold text-success mb-3">
+				<i class="bi bi-bar-chart"></i> Market Comparison for "<span th:text="${compareCommodity}">Commodity</span>"
+			</h2>
+			<div class="mb-3">
+				<canvas data-km-chart="market" style="width: 100%; height: 210px;"></canvas>
+			</div>
+			<div class="row g-2">
+				<div class="col-md-4" th:each="cmp : ${comparisons}" data-km-market-row="1"
+					 th:attr="data-market=${cmp.marketName},data-modal=${cmp.modalPrice}">
+					<div class="border rounded-3 p-3 bg-light">
+						<div class="fw-bold text-success" th:text="${cmp.marketName}">Market</div>
+						<div class="small text-muted" th:text="${cmp.district + ', ' + cmp.state}">Loc</div>
+						<div class="fs-5 fw-bold mt-1">₹<span th:text="${cmp.modalPrice}">0</span> / <span th:text="${cmp.normalizedUnit}">Quintal</span></div>
+						<div class="small text-muted" th:text="'Range: ₹' + ${cmp.minPrice} + ' – ₹' + ${cmp.maxPrice} + ' (' + ${cmp.priceDate} + ')'">Range</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Price Table -->
+		<section class="km-card p-4">
+			<div th:if="${pricesPage.empty}" class="text-muted py-3">
+				No matching APMC market prices found for these filters. Try clearing State/District filters to view all synced mandis.
+			</div>
+			<div class="table-responsive" th:if="${!pricesPage.empty}">
+				<table class="table table-hover align-middle">
+					<thead>
+						<tr>
+							<th>Commodity</th>
+							<th>Market / District</th>
+							<th>Min (₹)</th>
+							<th>Max (₹)</th>
+							<th>Modal (₹)</th>
+							<th>Arrival</th>
+							<th>Date &amp; Freshness</th>
+							<th>Source</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr th:each="mp : ${pricesPage.content}">
+							<td>
+								<strong th:text="${mp.commodityName}">Commodity</strong>
+								<div class="small text-muted" th:if="${mp.variety != null}" th:text="${mp.variety + (mp.grade != null ? ' • ' + mp.grade : '')}">Var</div>
+							</td>
+							<td class="small">
+								<div class="fw-semibold" th:text="${mp.marketName}">APMC</div>
+								<div class="text-muted" th:text="${mp.district + ', ' + mp.state}">Loc</div>
+							</td>
+							<td th:text="'₹' + ${mp.minPrice}">0</td>
+							<td th:text="'₹' + ${mp.maxPrice}">0</td>
+							<td class="fw-bold text-success" th:text="'₹' + ${mp.modalPrice} + '/' + ${mp.normalizedUnit}">0</td>
+							<td class="small" th:text="${mp.arrivalQuantity != null ? mp.arrivalQuantity + ' ' + mp.originalUnit : '--'}">--</td>
+							<td class="small">
+								<div th:text="${mp.priceDate}">Date</div>
+								<span class="badge" th:classappend="${mp.stale} ? 'bg-warning text-dark' : 'bg-success'"
+									  th:text="${mp.stale} ? 'STALE DATA' : 'FRESH'">FRESH</span>
+							</td>
+							<td class="small text-muted" th:text="${mp.dataSource}">data.gov.in</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+
+			<nav th:if="${pricesPage.totalPages > 1}" class="mt-3">
+				<ul class="pagination pagination-sm mb-0">
+					<li class="page-item" th:each="i : ${#numbers.sequence(0, pricesPage.totalPages - 1)}"
+						th:classappend="${i == pricesPage.number} ? 'active'">
+						<a class="page-link"
+						   th:href="@{/farmer/market-prices(page=${i},state=${selectedState},district=${selectedDistrict},marketId=${selectedMarketId},commodity=${commodity},priceDate=${priceDate})}"
+						   th:text="${i + 1}">1</a>
+					</li>
+				</ul>
+			</nav>
+		</section>
+	</main>
+</body>
+</html>
